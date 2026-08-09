@@ -1,0 +1,138 @@
+===== /private/tmp/phase5-feedback-npm-ci.txt =====
+
+added 4 packages in 519ms
+npm warn allow-scripts 1 package has install scripts not yet covered by allowScripts:
+npm warn allow-scripts   fsevents@2.3.2 (install: (install scripts present))
+npm warn allow-scripts
+npm warn allow-scripts Run `npm approve-scripts --allow-scripts-pending` to review, or `npm approve-scripts <pkg>` to allow.
+
+===== /private/tmp/phase5-feedback-build.txt =====
+
+> predictive-processing-phase-3@3.0.0 build
+> node build-phase-3.js
+
+Embedded phase-3-model.js in predictive-processing-version-3.html.
+
+===== /private/tmp/phase5-feedback-phase1-acceptance.txt =====
+Phase 1 acceptance suite
+Tolerance: |a-b| <= 1e-12 + 1e-10 * max(|a|,|b|)
+PASS A — golden case: tau_p=0.01; tau_s=0.04; mu_post=64; variance_post=20; trajectory=40, 46, 50.5, 53.875
+PASS B — equal uncertainty: w_p=w_s=0.5; mu_post=50; variance_post=50
+PASS C — coincident means: mu_post=25; m_0..m_39=25; variance_post=43.143902439024394
+PASS D — precision dominance: forward=99.00990099009901; swapped=0.9900990099009901
+PASS E — common variance scaling: c={0.5,2,4.25}: weights and mean unchanged; variance and precisions scale correctly
+PASS F — convergence law: alpha={0.05,0.25,0.6,1}: closed form and monotonic absolute error verified through k=50
+PASS G — objective minimum: J'(mu_post)=5.551115123125783e-17; J''=0.11621315192743764 > 0
+PASS H — posterior invariants and rendering independence: 500 deterministic randomized cases; bounds cover required domain without mutation; invalid inputs rejected
+PASS I — semantic safeguards: labels safeguarded; no invalid constructs or external runtime assets; embedded and standalone math agree through 60 steps
+Summary: 9/9 tests passed; 6594 assertions; 0 failures.
+
+===== /private/tmp/phase5-feedback-phase2-acceptance.txt =====
+Phase 2 acceptance suite
+Environment: Node v26.3.0; darwin arm64
+Tolerance: |a-b| <= 1e-12 + 1e-10 * max(|a|,|b|)
+PASS A — Phase 1 golden case: tau_p=.01; tau_s=.04; w_p=.2; w_s=.8; mu_post=64; variance_post=20; trajectory=40,46,50.5,53.875
+PASS B — Phase 1 equal uncertainty: w_p=w_s=.5; mu_post=50; variance_post=50
+PASS C — Phase 1 coincident means: mu_post and m_0..m_39 remain 25
+PASS D — Phase 1 precision dominance: forward=99.00990099009901; swapped=0.9900990099009901
+PASS E — Phase 1 common variance scaling: weights/mean invariant; variances/precisions scale for c={.5,2,4.25}
+PASS F — Phase 1 convergence law: closed form and monotonic absolute error through k=50
+PASS G — Phase 1 objective minimum: J'(mu_post)≈0; J''=0.11621315192743764 > 0
+PASS H — Phase 1 posterior invariants and rendering independence: 500 deterministic randomized Phase 1 cases; no mutation; invalid direct inputs rejected
+PASS I — embedded parity and preserved public controls: 500 randomized standalone/embedded cases plus RNG fixture; Phase 1 controls preserved
+PASS J — generator golden case: z=4.5 -> epsilon=45, y=145, mu_post=92.5; injected z=0 remains explicit
+PASS K — inference non-leakage: 100 inference cases × 100 metadata variants; posterior and recurrence unchanged
+PASS L — PCG32 conformance, open interval, and reset: integer fixture exact; uniform endpoints open; 1,001 normal draws replay exactly
+PASS M — Box–Muller conformance and pair caching: six frozen normals; both outputs used in order; cache/index reset verified
+PASS N — batch prefix stability and independent trials: 100/1,000/10,000 prefixes identical; every row uses unchanged one-observation posterior and constant sigma_post
+PASS O — analytical sampling distributions: 500 randomized exact affine-transform derivations; conditional and across-trial SDs separate
+PASS P — deterministic statistical smoke: n=200000; mean=0.0017177573719263633; unbiased variance=1.0019531679100449; gross-defect check only, not RNG certification
+PASS Q — unbounded generated observation: x*=100, sigma_s=10, z=4.5 -> y=145 accepted; mu_post=92.5; bounds expand
+PASS R — blank-safe numeric and seed parsing: blank/whitespace/non-finite inputs and malformed seeds rejected before coercion; uint64 decimal/hex canonicalized
+PASS S — render-data and histogram accuracy: exact curve means/peaks; SD/8 spacing at extreme; all 10,000 samples counted with compatible density scaling
+PASS T — mode and UI state-machine contract: native mode/generator/batch controls and frozen labels present
+PASS U — accessibility and live-region source safeguards: 4 canvases named and summary-associated; one polite status region; native modes; reduced motion
+PASS V — semantic, offline, and claim safeguards: controlled labels clean; no hidden stochastic drift/clamp; no external runtime asset; visible scope distinctions present
+Summary: 22/22 tests passed; 75653 assertions; 0 failures.
+
+===== /private/tmp/phase5-feedback-phase3-acceptance.txt =====
+Phase 3 standalone acceptance suite
+Environment: Node v26.3.0; darwin arm64
+Tolerance: |a-b| <= 1e-12 + 1e-10 * max(|a|,|b|)
+PASS A — Phase 1 golden case: tau_p=.01; tau_s=.04; w_p=.2; w_s=.8; mu_post=64; variance_post=20; trajectory=40,46,50.5,53.875
+PASS B — Phase 1 equal uncertainty: w_p=w_s=.5; mu_post=50; variance_post=50
+PASS C — Phase 1 coincident means: mu_post and m_0..m_39 remain 25
+PASS D — Phase 1 precision dominance: forward=99.00990099009901; swapped=0.9900990099009901
+PASS E — Phase 1 common variance scaling: weights/mean invariant; variances/precisions scale for c={.5,2,4.25}
+PASS F — Phase 1 convergence law: closed form and monotonic absolute error through k=50
+PASS G — Phase 1 objective minimum: J'(mu_post)≈0; J''=0.11621315192743764 > 0
+PASS H — Phase 1 posterior invariants and rendering independence: 500 deterministic randomized Phase 1 cases; no mutation; invalid direct inputs rejected
+PASS I — embedded parity and preserved public controls: 500 randomized standalone/embedded cases plus RNG fixture; Phase 1 controls preserved
+PASS J — generator golden case: z=4.5 -> epsilon=45, y=145, mu_post=92.5; injected z=0 remains explicit
+PASS K — inference non-leakage: 100 inference cases × 100 metadata variants; posterior and recurrence unchanged
+PASS L — PCG32 conformance, open interval, and reset: integer fixture exact; uniform endpoints open; 1,001 normal draws replay exactly
+PASS M — Box–Muller conformance and pair caching: six frozen normals; both outputs used in order; cache/index reset verified
+PASS N — batch prefix stability and independent trials: 100/1,000/10,000 prefixes identical; every row uses unchanged one-observation posterior; prior-only recomputation preserves draws; seed/parameter/batch extrema remain finite; full precision retained
+PASS O — analytical sampling distributions: 500 randomized exact affine-transform derivations; conditional and across-trial SDs separate
+PASS P — deterministic statistical smoke: n=200000; mean=0.0017177573719263633; unbiased variance=1.0019531679100449; gross-defect check only, not RNG certification
+PASS Q — unbounded generated observation: x*=100, sigma_s=10, z=4.5 -> y=145 accepted; mu_post=92.5; bounds expand
+PASS R — blank-safe numeric and seed parsing: blank/whitespace/non-finite inputs and malformed seeds rejected before coercion; uint64 decimal/hex canonicalized
+PASS S — render-data and histogram accuracy: exact curve means/peaks; SD/8 spacing at extreme; all 10,000 samples counted with compatible density scaling
+PASS T — mode and UI state-machine contract: native mode/generator/batch controls and frozen labels present
+PASS U — accessibility and live-region source safeguards: 5 canvases named and summary-associated; one polite status region; native modes; reduced motion
+PASS V — semantic, offline, and claim safeguards: controlled labels clean; no hidden stochastic drift/clamp; no external runtime asset; preserved scope, sixteen Phase 3 limitations, and authoritative source links present
+PASS W — objective identity: 2,000 randomized component-sum, Gaussian negative-log-posterior-difference, and precision-alias checks
+PASS X — derivative and curvature: 2,000 randomized analytic derivative, finite-difference corroboration, and positive constant-curvature checks
+PASS Y — posterior minimizer: 2,000 randomized stationary-point, analytical-posterior, zero-derivative, and minimum-value checks
+PASS Z — update equivalence: 3,000 randomized raw-step, weighted-error, posterior-relaxation, and oneStep-authority checks
+PASS AA — closed-form convergence: general and inherited closed forms plus exact error recurrence through k=200 for four permitted alpha fixtures
+PASS AB — stability boundaries: stagnation, monotone convergence, one-step solution, oscillatory convergence, two-cycle, divergence, and UI rejection boundaries
+PASS AC — objective contraction: 3,000 randomized completed-square identities, exact contraction, closed-form gap, and monotonicity checks
+PASS AD — stopping rule: default converged at k=48; exact Step/Run prefix; forced one-step safety-limit warning without false convergence
+PASS AE — simulation non-leakage: 100 fixed-inference cases × 100 generator/batch metadata variants leave objective, diagnostics, trajectory, and convergence unchanged
+PASS AF — Phase 2 independence: 100/1,000/10,000 row schemas contain no iterative/sequential fields; every row is analytical and active diagnostics stay unchanged
+PASS AG — dynamics state-machine contract: native default view, presentation-only switching, shared Step/Play/Run path, and preserved mode/transport controls verified in source
+PASS AH — objective rendering: 1,000 randomized exact marks, component sums, sorted spacing, bounds, minimizer/derivative, plus unclamped outlier rendering
+PASS AI — accessibility and live-region safeguards: native view semantics, named/described canvas, complete semantic table, one polite region, reduced motion, no autoplay, and focusable overflow
+PASS AJ — claims, embedded parity, and packaging: 1,500 standalone/embedded diagnostics and objective-render parity cases; controlled terminology, sources, purity, and offline packaging pass
+Summary: 36/36 tests passed; 1124730 assertions; 0 failures.
+
+===== /private/tmp/phase5-feedback-acceptance.txt =====
+Phase 5 standalone interface acceptance suite
+Environment: Node v26.3.0; darwin arm64
+PASS P5-A — frozen scientific and inherited verification payload: 6/6 inherited scientific/build/test/package files retain approved hashes
+PASS P5-B — embedded executable model equality: 31,464 executable bytes exactly equal; 500 full-precision posterior parity cases
+PASS P5-C — separate interface, observation-route, and dynamics concepts: three state dimensions have separate native controls and unambiguous public wording
+PASS P5-D — Simple interface content and exact analytical movement: four exact inputs, four-value summary, three coordinated views, and analytical-only movement source pass
+PASS P5-E — presentation-only interface switching contract: switch path changes presentation, pauses scheduling when required, and contains no scientific/RNG/batch mutation call
+PASS P5-F — responsive shell and persistent footer contract: fluid shell, responsive breakpoints, dynamic footer reservation, exact attribution, and three local links pass
+PASS P5-G — offline, accessibility-source, and claim safeguards: single-file runtime, no persistence/network APIs, one live region, reduced motion, and frozen claim boundaries pass
+PASS P5-H — retained observation provenance, revised hero, and accessible tooltip contract: 21 accessible tooltip definitions; retained provenance and revised public hero source safeguards pass
+Summary: 8/8 tests passed; 3604 assertions; 0 failures.
+
+===== /private/tmp/phase5-feedback-browser-chromium.txt =====
+Phase 5 browser, responsive, state, and accessibility suite
+Environment: Node v26.3.0; Playwright 1.62.1; axe-core 4.12.1; darwin arm64
+Browsers: Chromium 151.0.7922.34
+PASS Chromium P5-B1 — default Simple interface, required viewports, reflow, footer, and WCAG: five required viewports; fluid reflow; fixed/flow footer contract; zero axe violations; 130 axe passes
+PASS Chromium P5-B2 — full-precision Simple/Advanced parity and input preservation: muPost=65.12495412844036; sigmaPost=5.626887613964179; all inputs and alpha preserved
+PASS Chromium P5-B3 — generator non-consumption and deterministic Simple generation: eight switches consumed zero draws; two Generate activations produced frozen indices 0 and 1
+PASS Chromium P5-B4 — complete state, batch, trajectory, view, and validation preservation: generated observation, index, trajectory, objective view, batch, inputs, and validation survive repeated switching
+PASS Chromium P5-B5 — playback pause without extra step and hidden-focus recovery: synchronous switch preserves k=0, clears timer, and restores focus when Advanced content is hidden
+PASS Chromium P5-B6 — hidden-control accessibility, keyboard operation, reduced motion, and focus: hidden controls absent from tree/focus, both radio dimensions keyboard-operable, reduced motion and forced-color focus pass
+PASS Chromium P5-B7 — footer obstruction, link accessibility, and narrow-flow behavior: three local links, keyboard focus, fixed-footer clearance, narrow flow, and zero overflow pass
+PASS Chromium P5-B10 — retained generated observation, provenance, PRNG isolation, and posterior recalculation: Simple and Advanced retain y/graphs/index across sigmaS and xStar changes; posterior math and provenance are exact; only Generate advances the stream
+FAIL Chromium P5-B11 — accessible tooltip hover, focus, click, touch, Escape, and viewport containment: Error: click opens tooltip
+    at assert (/Users/shoqar/Documents/Playground/phase-5-interface-revision-work/predictive-processing-simulation-tool/phase-5-browser.test.js:26:25)
+    at /Users/shoqar/Documents/Playground/phase-5-interface-revision-work/predictive-processing-simulation-tool/phase-5-browser.test.js:457:5
+    at async runCase (/Users/shoqar/Documents/Playground/phase-5-interface-revision-work/predictive-processing-simulation-tool/phase-5-browser.test.js:51:20)
+    at async runEngine (/Users/shoqar/Documents/Playground/phase-5-interface-revision-work/predictive-processing-simulation-tool/phase-5-browser.test.js:439:3)
+    at async /Users/shoqar/Documents/Playground/phase-5-interface-revision-work/predictive-processing-simulation-tool/phase-5-browser.test.js:562:45
+PASS Chromium P5-B9 — complete Advanced interface, responsive states, generator replay, batch, and convergence: five Advanced viewports and generated/batch/converged state; frozen outlier replay; zero axe violations; 193 axe passes
+FAIL Chromium P5-B8 — runtime network isolation and console cleanliness: Error: console problems warning: Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently | warning: Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently
+    at assert (/Users/shoqar/Documents/Playground/phase-5-interface-revision-work/predictive-processing-simulation-tool/phase-5-browser.test.js:26:25)
+    at /Users/shoqar/Documents/Playground/phase-5-interface-revision-work/predictive-processing-simulation-tool/phase-5-browser.test.js:549:5
+    at runCase (/Users/shoqar/Documents/Playground/phase-5-interface-revision-work/predictive-processing-simulation-tool/phase-5-browser.test.js:51:26)
+    at runEngine (/Users/shoqar/Documents/Playground/phase-5-interface-revision-work/predictive-processing-simulation-tool/phase-5-browser.test.js:546:9)
+    at async /Users/shoqar/Documents/Playground/phase-5-interface-revision-work/predictive-processing-simulation-tool/phase-5-browser.test.js:562:45
+Summary: 9/11 cases passed; 221 assertions; 2 failures.

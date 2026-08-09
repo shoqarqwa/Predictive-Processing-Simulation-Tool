@@ -1,0 +1,16 @@
+{
+  "name": "predictive-processing-phase-3",
+  "version": "3.0.0",
+  "private": true,
+  "description": "Development-only verification for the self-contained Version 3 teaching model.",
+  "scripts": {
+    "build": "node build-phase-3.js",
+    "test": "node phase-3-acceptance.test.js",
+    "test:browser": "node phase-3-browser.test.js",
+    "test:all": "npm test && npm run test:browser"
+  },
+  "devDependencies": {
+    "axe-core": "^4.12.1",
+    "playwright": "^1.62.1"
+  }
+}

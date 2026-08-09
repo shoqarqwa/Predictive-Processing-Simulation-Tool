@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it using the metadata below."
+type: software
+title: "Predictive Processing Simulation Tool"
+abstract: "An educational demonstration of exact scalar Gaussian Bayesian inference, reproducible observation sampling, and a normalized precision-weighted error-correction iteration under the displayed assumptions."
+authors:
+  - family-names: "Asmaeil"
+    given-names: "Adam"
+version: 3.0.0-rc2
+date-released: 2026-08-09
+repository-code: "https://github.com/shoqarqwa/predictive-processing-simulation-tool"
+license: Apache-2.0
+keywords:
+  - Bayesian inference
+  - Gaussian conjugacy
+  - educational software
+  - reproducible simulation
+  - numerical optimization

@@ -1,0 +1,103 @@
+PREDICTIVE PROCESSING SIMULATION TOOL v3.0.0-rc1
+CORRECTED CLEAN VERIFICATION TRANSCRIPT
+Date: 2026-08-02
+
+SCOPE
+The candidate was archived after the conditional-pass documentation/license
+corrections, extracted into a newly created temporary directory, and tested from
+that extraction. The pre-verification archive was temporary evidence, not the
+final corrected RC1 asset.
+
+Corrected pre-verification archive SHA-256:
+3ff2953f367c20f0f50550b650f1d47b882acfb13a0161caa961b4cfaad41ca0
+
+ENVIRONMENT
+macOS 26.6 (Build 25G72), Darwin 25.6.0, arm64
+Node v26.3.0
+npm 11.16.0
+Playwright 1.62.1
+axe-core 4.12.1
+Chromium 151.0.7922.34
+WebKit 26.5
+
+REQUIRED COMMAND SEQUENCE
+
+1. npm ci
+Exit: 0
+Result: added 4 development packages from the frozen lockfile.
+Note: npm emitted its informational allow-scripts warning for fsevents@2.3.2;
+the command succeeded and no approval or package-file change was made.
+
+2. npx playwright install chromium webkit
+The first restricted-network invocation produced no output and was terminated;
+the exact command was rerun with approved network access.
+Final exit: 0
+Result: required Chromium and WebKit engines installed or verified; no stdout.
+
+3. npm run build
+Exit: 0
+Output:
+> predictive-processing-phase-3@3.0.0 build
+> node build-phase-3.js
+Embedded phase-3-model.js in predictive-processing-version-3.html.
+
+Post-build frozen payload hashes:
+d517b21433818d9be4d6c83e515956bc963ac9608aa693ff74332890484a77ed  predictive-processing-version-3.html
+0138bf232bae0bc3118fe94fc0aa982c82692703f0a5b270693deaf8b84a7406  phase-3-model.js
+96d17f7f748d04683b5a83e3afb3f04b0f4946d24d42bc13b8669f982ea2e4cb  phase-3-acceptance.test.js
+012cd8fa4b3acfabc1ae1f4f7e6754194c5d0cce0b5c7dcdb90a0005ea30fc03  phase-3-browser.test.js
+a817ad59f8c1fc78e870512156f071bfd82defc973abfbbce692db70ee249a8a  build-phase-3.js
+67a0353216bd2f70cfee294bb0f91bcd908da484e30830fad92d6c63fcfb3eed  package.json
+ab82f662184fe81f58a4429383b29c169a771c2ce58a1d190b6a25fc8bf8d125  package-lock.json
+
+Embedded model representation check:
+- standalone model: 31,464 bytes; SHA-256 0138bf232bae0bc3118fe94fc0aa982c82692703f0a5b270693deaf8b84a7406
+- literal HTML script text: 31,468 bytes; SHA-256 380f296ae9328a279288af85f37ff422d41b01ea1aacc64b90728bc6f0cbee32
+- after removal of the opening LF and closing LF/two spaces: exact standalone equality
+
+4. npm test
+Exit: 0
+PASS A-V: inherited scalar posterior, RNG, generator separation,
+independent-trial, rendering, state, accessibility-source, and claim safeguards.
+PASS W-Y: randomized objective, derivative, curvature, and minimizer checks.
+PASS Z-AC: update equivalence, convergence, stability, and contraction checks.
+PASS AD-AJ: stopping, non-leakage, independent batches, state machine,
+objective rendering, accessibility semantics, executable parity, and packaging.
+Summary: 36/36 tests passed; 1,124,727 assertions; 0 failures.
+
+5. PHASE3_BROWSER_ENGINES=Chromium,WebKit npm run test:browser
+Exit: 0
+Environment: Node v26.3.0; Playwright 1.62.1; axe-core 4.12.1; darwin arm64
+Browsers: Chromium 151.0.7922.34; WebKit 26.5
+
+PASS Chromium B1 — four viewports x direct/empty/generated states; zero axe violations; 373 axe passes
+PASS Chromium B2-B5 — seed/replay, validation, state isolation, and outlier behavior
+PASS Chromium B6 — three independent 10,000-trial runs; median 29.2 ms; longest long task 0.0 ms
+PASS Chromium B7-B13 — live region, keyboard, view/state, boundaries, responsive/WCAG matrix; B13 zero violations and 652 axe passes
+PASS Chromium B14 — Step 1.50 ms; objective 3.10 ms; deterministic rapid-state stress
+PASS Chromium B15 — zero live-region mutations from view redraws; semantic state current
+PASS Chromium B9 — zero application subresource requests; zero console warnings/errors
+PASS Chromium B10 — explicit Web Crypto failure and manual-seed recovery
+
+PASS WebKit B1 — four viewports x direct/empty/generated states; zero axe violations; 373 axe passes
+PASS WebKit B2-B5 — seed/replay, validation, state isolation, and outlier behavior
+PASS WebKit B6 — three independent 10,000-trial runs; median 46.0 ms; longest long task 0.0 ms
+PASS WebKit B7-B13 — live region, keyboard, view/state, boundaries, responsive/WCAG matrix; B13 zero violations and 652 axe passes
+PASS WebKit B14 — Step 2.00 ms; objective 3.00 ms; deterministic rapid-state stress
+PASS WebKit B15 — zero live-region mutations from view redraws; semantic state current
+PASS WebKit B9 — zero application subresource requests; zero console warnings/errors
+PASS WebKit B10 — explicit Web Crypto failure and manual-seed recovery
+
+Summary: 30/30 cases passed; 583 assertions; 0 failures.
+
+SEPARATE IMMUTABLE-BASELINE RERUNS
+Phase 1: 9/9 tests; 6,594 assertions; 0 failures.
+Phase 2: 22/22 tests; 76,038 assertions; 0 failures.
+Phase 3 immutable source: 36/36 tests; 1,124,727 assertions; 0 failures.
+
+EVIDENCE BOUNDARY
+These results verify the exact software artifact relative to the declared scalar
+Gaussian model. They are not independent external human scientific review,
+peer review, empirical validation of predictive processing, universal
+accessibility evidence, biological or clinical validation, or evidence of
+educational effectiveness.

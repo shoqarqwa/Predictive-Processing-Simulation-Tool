@@ -1,0 +1,2133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Exact scalar Gaussian inference with reproducible observations and normalized precision-weighted gradient-descent dynamics.">
+  <link rel="icon" href="data:,">
+  <title>Predictive Processing Simulation Tool</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #0b1d26;
+      --bg-soft: #153b46;
+      --surface: #fffdf7;
+      --surface-soft: #f1f3ed;
+      --ink: #14252e;
+      --muted: #52636c;
+      --line: #cad1cf;
+      --teal: #006c69;
+      --teal-dark: #075450;
+      --blue: #285f8d;
+      --coral: #a63d2c;
+      --gold: #805a05;
+      --violet: #66529a;
+      --danger: #9b2721;
+      --focus: #7d2f22;
+      --radius-lg: 22px;
+      --radius-md: 14px;
+      --shadow: 0 18px 48px rgba(0, 10, 16, 0.24);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: auto; }
+    body {
+      margin: 0;
+      min-width: 280px;
+      min-height: 100vh;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 12% 0%, rgba(128, 90, 5, 0.25), transparent 30rem),
+        radial-gradient(circle at 92% 10%, rgba(0, 108, 105, 0.3), transparent 34rem),
+        linear-gradient(150deg, var(--bg), var(--bg-soft));
+      font-family: "Avenir Next", Avenir, "Segoe UI", system-ui, sans-serif;
+      line-height: 1.45;
+    }
+    button, input, select { font: inherit; }
+    button, input, select, summary, a, [tabindex] { scroll-margin: 16px; }
+    a { color: var(--teal-dark); text-underline-offset: .18em; }
+    a:hover { color: var(--coral); }
+    :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+    [hidden] { display: none !important; }
+    body[data-interface-mode="simple"] .advanced-copy,
+    body[data-interface-mode="advanced"] .simple-copy { display: none !important; }
+
+    .shell { width: 100%; margin: 0; padding: 10px clamp(16px, 2.5vw, 48px) 34px; }
+    .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 460px); gap: 14px; align-items: center; color: #fff; }
+    .hero-main { max-width: 75ch; }
+    .eyebrow, .section-label, .panel-kicker { margin: 0; font-size: .78rem; font-weight: 800; letter-spacing: .11em; text-transform: uppercase; }
+    .eyebrow { color: #d9e2df; }
+    h1, h2, h3 { font-family: "Iowan Old Style", "Palatino Linotype", Georgia, serif; }
+    h1 { max-width: 18ch; margin: 2px 0 0; font-size: clamp(2.75rem, 4.8vw, 5rem); line-height: .96; text-wrap: balance; }
+    .hero-copy { max-width: 68ch; margin: 5px 0 0; color: #e0e9e6; font-size: clamp(.94rem, 1.1vw, 1.06rem); }
+    .hero-copy strong { color: #fff; }
+    .scope-disclosure { margin-top: 4px; color: #e0e9e6; font-size: .88rem; }
+    .scope-disclosure summary { display: inline-flex; align-items: center; color: #fff; }
+    .scope-disclosure p { max-width: 68ch; margin: 7px 0 0; }
+
+    .surface { background: var(--surface); border: 1px solid rgba(255,255,255,.72); border-radius: var(--radius-lg); box-shadow: var(--shadow); }
+    .interface-selector { padding: 12px 15px; color: var(--ink); }
+    .interface-selector fieldset, .mode-panel fieldset { display: flex; flex-wrap: wrap; gap: 7px 20px; min-width: 0; margin: 0; padding: 0; border: 0; }
+    .interface-selector legend, .mode-panel legend { width: 100%; margin-bottom: 3px; font-weight: 850; }
+    .interface-selector .mode-description { margin-bottom: 0; }
+    .mode-panel { margin: 12px 0; padding: 12px 15px; }
+    .choice { display: inline-flex; min-height: 32px; align-items: center; gap: 8px; font-weight: 750; }
+    .choice input { width: 20px; height: 20px; accent-color: var(--teal-dark); }
+    .mode-description { margin: 6px 0 0; color: var(--muted); font-size: .88rem; }
+    .tooltip-wrap { position: relative; display: inline-flex; flex: 0 0 auto; align-items: center; vertical-align: middle; }
+    .tooltip-button { display: inline-grid; width: 26px; min-width: 26px; height: 26px; min-height: 26px; padding: 0; place-items: center; color: var(--teal-dark); background: #eef5f2; border: 1px solid #71838a; border-radius: 50%; font-family: system-ui, sans-serif; font-size: .82rem; font-weight: 900; line-height: 1; }
+    .tooltip-button[aria-expanded="true"] { color: #fff; background: var(--teal-dark); border-color: var(--teal-dark); }
+    .tooltip-bubble { position: fixed; z-index: 30; width: max-content; max-width: min(320px, calc(100vw - 16px)); padding: 9px 10px; color: #fff; background: #071820; border: 1px solid #8fa2a7; border-radius: 9px; box-shadow: 0 8px 24px rgba(0, 10, 16, .32); font-size: .84rem; font-weight: 550; line-height: 1.4; text-align: left; overflow-wrap: anywhere; }
+    .control-label-group, .output-label-group { display: inline-flex; min-width: 0; align-items: center; gap: 6px; }
+
+    .dashboard { display: grid; grid-template-columns: clamp(286px, 22vw, 344px) minmax(0, 1fr); gap: 14px; align-items: start; }
+    .controls { padding: 16px; }
+    .section-label, .panel-kicker { color: var(--muted); }
+    .group-heading { margin: 13px 0 7px; font-size: 1rem; }
+    .model-card { margin: 10px 0 12px; padding: 11px 12px; border: 1px solid var(--line); border-radius: var(--radius-md); background: linear-gradient(135deg, #e7f3f0, #f9ebe5); font-size: .88rem; }
+    .model-card strong { display: block; margin-bottom: 4px; }
+    .control-stack { display: grid; gap: 8px; }
+    .control-card { min-width: 0; padding: 10px; border: 1px solid var(--line); border-radius: var(--radius-md); background: #fff; }
+    .control-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 7px; align-items: center; }
+    .control-head label { font-size: .9rem; font-weight: 780; }
+    .symbol { color: var(--muted); font-family: Georgia, serif; font-weight: 400; }
+    .technical-term { display: block; margin-top: 1px; color: var(--muted); font-size: .78rem; font-weight: 600; }
+    .number-wrap { position: relative; display: flex; align-items: center; }
+    .number-wrap input { width: 92px; min-height: 38px; padding: 6px 23px 6px 7px; color: var(--ink); background: #fff; border: 1px solid #87979d; border-radius: 8px; text-align: right; font-weight: 750; font-variant-numeric: tabular-nums; }
+    .number-wrap.no-unit input { padding-right: 7px; }
+    .unit { position: absolute; right: 7px; color: var(--muted); font-size: .78rem; pointer-events: none; }
+    input[type="range"] { width: 100%; min-height: 24px; margin: 4px 0 0; accent-color: var(--coral); }
+    input[type="text"] { width: 100%; min-height: 42px; padding: 8px 9px; color: var(--ink); background: #fff; border: 1px solid #87979d; border-radius: 8px; font-variant-numeric: tabular-nums; }
+    input[aria-invalid="true"] { border: 2px solid var(--danger); background: #fff4f1; }
+    .validation { min-height: 1.1em; margin: 3px 0 0; color: var(--danger); font-size: .82rem; font-weight: 700; }
+    .help-text, .control-note { margin: 5px 0 0; color: var(--muted); font-size: .84rem; }
+    .control-divider { margin: 3px 0; border: 0; border-top: 1px solid var(--line); }
+    .seed-actions, .generator-actions, .transport, .batch-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    button { min-width: 44px; min-height: 44px; padding: 8px 12px; color: var(--ink); background: #fff; border: 1px solid #71838a; border-radius: 9px; font-weight: 800; cursor: pointer; }
+    button.primary { color: #fff; background: var(--teal-dark); border-color: var(--teal-dark); }
+    button.secondary { color: #fff; background: var(--blue); border-color: var(--blue); }
+    button:disabled { cursor: not-allowed; opacity: .46; }
+    select { height: 44px; min-height: 44px; padding: 7px 30px 7px 9px; color: var(--ink); background: #fff; border: 1px solid #71838a; border-radius: 9px; appearance: none; }
+
+    .workspace { display: grid; min-width: 0; gap: 12px; }
+    .generator-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); overflow: hidden; }
+    body[data-interface-mode="simple"] .generator-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .generator-strip article { min-width: 0; padding: 12px 14px; background: #eef5f2; border-right: 1px solid var(--line); }
+    .generator-strip article:last-child { border-right: 0; }
+    .metric-label { display: block; color: var(--muted); font-size: .78rem; font-weight: 800; letter-spacing: .035em; }
+    .metric-value { display: block; margin-top: 3px; font-size: clamp(.95rem, 1.7vw, 1.25rem); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+    .metric-note { display: block; color: var(--muted); font-size: .8rem; }
+    .summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); overflow: hidden; }
+    .summary article { min-width: 0; padding: 13px 15px; background: #fff; border-right: 1px solid var(--line); }
+    .summary article:last-child { border-right: 0; }
+    .summary strong { display: block; margin-top: 3px; font-size: clamp(1rem, 1.7vw, 1.3rem); overflow-wrap: anywhere; }
+    .summary small { color: var(--muted); }
+    .summary .result-emphasis { background: #e3f1ed; box-shadow: inset 0 -4px 0 var(--teal); }
+    .summary .result-emphasis strong { color: var(--teal-dark); font-size: clamp(1.25rem, 2vw, 1.65rem); }
+    .empty-state { margin: 0; padding: 16px; color: var(--muted); border-left: 4px solid var(--gold); }
+    .provenance-notice { margin: 0; padding: 9px 12px; color: #493b18; background: #fff5d8; border: 1px solid #d8c27b; border-radius: 10px; font-size: .86rem; font-weight: 650; }
+
+    .panel-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 430px), 1fr)); gap: 12px; }
+    .panel { min-width: 0; padding: 16px; }
+    .panel-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 9px; }
+    .panel h2 { margin: 2px 0 0; font-size: clamp(1.25rem, 2vw, 1.62rem); line-height: 1.08; }
+    .panel-copy { max-width: 70ch; margin: 5px 0 0; color: var(--muted); font-size: .88rem; }
+    .tag { flex: 0 0 auto; padding: 5px 8px; color: var(--teal-dark); background: #dbece8; border-radius: 999px; font-size: .78rem; font-weight: 850; }
+    .canvas-wrap { width: 100%; overflow: hidden; background: #fff; border: 1px solid var(--line); border-radius: 12px; }
+    canvas { display: block; width: 100%; height: 220px; }
+    .compact canvas { height: 172px; }
+    .legend { display: flex; flex-wrap: wrap; gap: 7px 14px; margin-top: 8px; color: var(--muted); font-size: .84rem; }
+    .legend-item { display: inline-flex; align-items: center; gap: 5px; }
+    .swatch { width: 18px; height: 4px; background: var(--swatch); border-radius: 3px; }
+    .swatch.dashed { height: 0; background: transparent; border-top: 3px dashed var(--swatch); }
+    .swatch.hatched { height: 9px; background: repeating-linear-gradient(45deg, var(--swatch), var(--swatch) 2px, transparent 2px, transparent 5px); border: 1px solid var(--swatch); }
+    .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin-top: 9px; }
+    .stats article { min-width: 0; padding: 8px; background: var(--surface-soft); border: 1px solid var(--line); border-radius: 9px; }
+    .stats strong { display: block; margin-top: 3px; overflow-wrap: anywhere; font-size: .88rem; }
+    .chart-summary { margin: 9px 0 0; color: var(--muted); font-size: .86rem; }
+    .weight-bar { display: flex; height: 38px; margin: 8px 0 10px; overflow: hidden; border-radius: 9px; }
+    .weight-bar > div { display: grid; min-width: 0; place-items: center; color: #fff; font-size: .82rem; font-weight: 850; overflow: hidden; white-space: nowrap; }
+    .weight-prior { background: var(--blue); }
+    .weight-observation { background: var(--coral); }
+    table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+    th, td { padding: 7px 6px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+    th:last-child, td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+    .distinction { margin: 9px 0 0; padding: 8px 9px; color: var(--muted); background: #f7f0de; border-left: 3px solid var(--gold); font-size: .84rem; }
+    .transport label { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: .84rem; }
+    .transport-status { display: flex; justify-content: space-between; gap: 10px; margin-top: 8px; color: var(--muted); font-size: .84rem; }
+    .dynamics-view { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0 0 9px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; }
+    .dynamics-view legend { width: 100%; font-size: .84rem; font-weight: 850; }
+    .dynamics-view .choice { font-size: .84rem; }
+    .dynamics-table-wrap { max-width: 100%; margin-top: 9px; overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
+    .dynamics-table-wrap table { min-width: 540px; background: #fff; }
+    .dynamics-table-wrap caption { padding: 8px; font-weight: 850; text-align: left; }
+    .dynamics-table-wrap th:last-child, .dynamics-table-wrap td:last-child { text-align: left; }
+    .marker-symbol { display: inline-grid; width: 16px; place-items: center; font-weight: 900; }
+
+    .batch-panel { padding: 17px; }
+    .batch-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: end; }
+    .batch-toolbar fieldset { display: flex; flex-wrap: wrap; gap: 7px 18px; margin: 0; padding: 0; border: 0; }
+    .batch-toolbar legend { width: 100%; font-weight: 800; }
+    .batch-meta { margin: 9px 0; color: var(--muted); font-size: .85rem; overflow-wrap: anywhere; }
+    .batch-layout { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(250px, .7fr); gap: 12px; align-items: start; }
+    .batch-table th, .batch-table td { text-align: left; }
+    .batch-table td:last-child { text-align: right; }
+
+    .readout-details { padding: 14px 16px; }
+    summary { min-height: 28px; cursor: pointer; font-weight: 850; }
+    .readout-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; margin: 10px 0 0; }
+    .readout-grid div { min-width: 0; padding: 8px; background: var(--surface-soft); border: 1px solid var(--line); border-radius: 9px; }
+    .readout-grid dt { color: var(--muted); font-size: .8rem; }
+    .readout-grid dd { margin: 3px 0 0; font-size: .86rem; font-weight: 750; overflow-wrap: anywhere; }
+
+    .status-region { min-height: 44px; margin-top: 12px; padding: 10px 14px; color: #fff; background: #102c35; border: 1px solid #71878d; border-radius: 12px; }
+    .status-region:empty { display: none; }
+    body[data-interface-mode="simple"] .status-region { min-height: 0; padding: 8px 12px; color: var(--ink); background: #e7f3f0; border-color: var(--line); }
+
+    .scope-details { margin-top: 12px; padding: 14px 16px; }
+    .scope-details > summary { font-size: 1rem; }
+    .explanation { display: grid; grid-template-columns: 1.05fr .95fr; gap: 12px; margin-top: 12px; }
+    .explanation > section { min-width: 0; padding: 17px; }
+    .explanation h2 { margin: 2px 0 8px; }
+    .explanation p, .explanation li { color: var(--muted); font-size: .88rem; }
+    .explanation details { padding: 9px 0; border-top: 1px solid var(--line); }
+    .equation { display: block; margin: 8px 0; padding: 9px 10px; overflow-x: auto; color: #fff; background: #102c35; border-radius: 9px; font-family: Georgia, serif; white-space: nowrap; }
+    .limitations-list { columns: 2; column-gap: 24px; padding-left: 20px; }
+    .limitations-list li { break-inside: avoid; margin-bottom: 6px; }
+    .sources { padding-left: 20px; }
+    .simple-weight-copy { margin: 9px 0 0; color: var(--muted); font-size: .9rem; }
+    .simple-movement-values { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 9px; color: var(--muted); font-size: .86rem; }
+    .simple-movement-values strong { color: var(--ink); font-variant-numeric: tabular-nums; }
+    .site-footer { width: 100%; padding: 12px clamp(16px, 2.5vw, 48px); color: #f5faf8; background: #071820; border-top: 1px solid #60777e; font-size: .86rem; line-height: 1.35; }
+    .site-footer p { max-width: 120ch; margin: 0 auto; text-align: center; }
+    .site-footer p + p { margin-top: 4px; color: #d9e2df; }
+    .site-footer a { color: #d6f1eb; }
+    .site-footer a:hover { color: #ffd8cf; }
+    .sr-only { position: absolute !important; width: 1px !important; height: 1px !important; padding: 0 !important; margin: -1px !important; overflow: hidden !important; clip: rect(0,0,0,0) !important; white-space: nowrap !important; border: 0 !important; }
+
+    @media (min-width: 900px) and (min-height: 700px) {
+      body { padding-bottom: var(--phase5-footer-space, 90px); }
+      .site-footer { position: fixed; z-index: 10; right: 0; bottom: 0; left: 0; }
+    }
+    @media (max-width: 1120px) {
+      .dashboard { grid-template-columns: minmax(278px, 31vw) minmax(0, 1fr); }
+      .generator-strip, .summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .generator-strip article:nth-child(2), .summary article:nth-child(2) { border-right: 0; }
+      .generator-strip article:nth-child(n+3), .summary article:nth-child(n+3) { border-top: 1px solid var(--line); }
+      .readout-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 780px) {
+      .hero, .dashboard, .batch-layout, .explanation { grid-template-columns: 1fr; }
+      .hero { gap: 10px; }
+      .controls { position: static; }
+      .readout-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .limitations-list { columns: 1; }
+    }
+    @media (max-width: 390px) {
+      .generator-strip, .summary, .stats, .readout-grid { grid-template-columns: 1fr; }
+      .generator-strip article, .summary article { border-right: 0; border-top: 1px solid var(--line); }
+      .panel, .controls, .batch-panel, .explanation > section { padding: 13px; }
+      canvas { height: 205px; }
+      .compact canvas { height: 185px; }
+      .transport button, .batch-actions button { flex: 1 1 125px; }
+      .transport label { width: 100%; justify-content: space-between; }
+      .interface-selector, .mode-panel { padding: 11px 12px; }
+      .site-footer { font-size: .82rem; text-align: left; }
+      .site-footer p { text-align: left; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body data-interface-mode="simple">
+  <main class="shell">
+    <header class="hero">
+      <div class="hero-main">
+        <p class="eyebrow">Educational mathematical tool</p>
+        <h1>Predictive Processing Simulation Tool</h1>
+        <p class="hero-copy">Explore how a prior expectation and new evidence combine in an exact one-dimensional Gaussian model.</p>
+        <details class="scope-disclosure">
+          <summary>Full scientific scope</summary>
+          <p>Educational scalar Gaussian model—not a brain, biological, or clinical simulation.</p>
+          <p>A scalar, static, identity-observation, linear-Gaussian teaching model with arbitrary units. The analytical posterior is exact; iteration is an optional numerical demonstration, not physical or neural time. Generator truth is simulation-only, trials are independent, and this is not a brain or clinical simulation.</p>
+        </details>
+      </div>
+      <section class="interface-selector surface" aria-labelledby="interface-mode-heading">
+        <fieldset>
+          <legend id="interface-mode-heading">Interface mode</legend>
+          <label class="choice"><input id="interface-mode-simple" type="radio" name="interface-mode" value="simple" checked> Simple</label>
+          <label class="choice"><input id="interface-mode-advanced" type="radio" name="interface-mode" value="advanced"> Advanced</label>
+        </fieldset>
+        <p class="mode-description">Simple explains the core inference. Advanced preserves every Version 3 control and diagnostic.</p>
+      </section>
+    </header>
+
+    <section class="mode-panel surface" aria-labelledby="mode-heading">
+      <fieldset>
+        <legend id="mode-heading">Observation route</legend>
+        <label class="choice"><input id="mode-direct" type="radio" name="observation-route" value="direct" aria-label="Enter an observation" checked> <span class="simple-copy">Enter an observation</span><span class="advanced-copy">Choose observation directly</span></label>
+        <label class="choice"><input id="mode-simulation" type="radio" name="observation-route" value="simulation" aria-label="Generate a simulated observation"> <span class="simple-copy">Generate a simulated observation</span><span class="advanced-copy">Generate observation from a true state</span></label>
+      </fieldset>
+      <p class="mode-description" id="mode-description">Set the observation used by the unchanged scalar Gaussian inference model.</p>
+    </section>
+
+    <section class="dashboard" aria-label="Gaussian observation and inference demonstration">
+      <aside class="controls surface" aria-labelledby="controls-heading">
+        <p class="section-label" id="controls-heading"><span class="simple-copy">Set the example</span><span class="advanced-copy">Model controls</span></p>
+        <div class="model-card" data-interface="advanced" hidden>
+          <strong>Declared inference model</strong>
+          <i>x</i> ~ N(μ<sub>p</sub>, σ<sub>p</sub><sup>2</sup>); <i>y</i>|<i>x</i> ~ N(<i>x</i>, σ<sub>s</sub><sup>2</sup>). Simulation generates <i>y</i>; inference receives only that observation.
+        </div>
+        <h2 class="group-heading"><span class="simple-copy">Set the example</span><span class="advanced-copy">Inference inputs</span></h2>
+
+        <div class="control-stack">
+          <div class="control-card" data-control="muP">
+            <div class="control-head"><label for="muP-number"><span class="simple-copy">Starting expectation<span class="technical-term">Prior mean μ<sub>p</sub></span></span><span class="advanced-copy">Prior mean <span class="symbol">μ<sub>p</sub></span></span></label><span class="number-wrap"><input id="muP-number" type="number" min="-100" max="100" step="0.1" value="40.0" inputmode="decimal" aria-describedby="muP-help muP-error"><span class="unit">U</span></span></div>
+            <input id="muP-range" type="range" min="-100" max="100" step="0.1" value="40" aria-label="Prior mean slider">
+            <p class="help-text" id="muP-help">Center of the prior distribution; it is separate from prior uncertainty.</p>
+            <p class="validation" id="muP-error" role="alert"></p>
+          </div>
+
+          <div class="control-card" id="direct-y-control" data-control="y">
+            <div class="control-head"><label for="y-number"><span class="simple-copy">New evidence<span class="technical-term">Observation <i>y</i></span></span><span class="advanced-copy">Observation <span class="symbol"><i>y</i></span></span></label><span class="number-wrap"><input id="y-number" type="number" min="-100" max="100" step="0.1" value="70.0" inputmode="decimal" aria-describedby="y-help y-error"><span class="unit">U</span></span></div>
+            <input id="y-range" type="range" min="-100" max="100" step="0.1" value="70" aria-label="Observation slider">
+            <p class="help-text" id="y-help">Selected evidence for direct inference, not a declared true state.</p>
+            <p class="validation" id="y-error" role="alert"></p>
+          </div>
+
+          <div class="control-card" data-control="sigmaP">
+            <div class="control-head"><label for="sigmaP-number"><span class="simple-copy">Prior uncertainty<span class="technical-term">Prior SD σ<sub>p</sub></span></span><span class="advanced-copy">Prior uncertainty (SD) <span class="symbol">σ<sub>p</sub></span></span></label><span class="number-wrap"><input id="sigmaP-number" type="number" min="1" max="50" step="0.1" value="10.0" inputmode="decimal" aria-describedby="sigmaP-help sigmaP-error"><span class="unit">U</span></span></div>
+            <input id="sigmaP-range" type="range" min="1" max="50" step="0.1" value="10" aria-label="Prior uncertainty slider">
+            <p class="help-text" id="sigmaP-help">Larger SD means lower prior precision.</p>
+            <p class="validation" id="sigmaP-error" role="alert"></p>
+          </div>
+
+          <div class="control-card" data-control="sigmaS">
+            <div class="control-head"><label for="sigmaS-number"><span class="simple-copy">Evidence uncertainty<span class="technical-term">Observation SD σ<sub>s</sub></span></span><span class="advanced-copy">Observation uncertainty (SD) <span class="symbol">σ<sub>s</sub></span></span></label><span class="number-wrap"><input id="sigmaS-number" type="number" min="1" max="50" step="0.1" value="5.0" inputmode="decimal" aria-describedby="sigmaS-help sigmaS-error"><span class="unit">U</span></span></div>
+            <input id="sigmaS-range" type="range" min="1" max="50" step="0.1" value="5" aria-label="Observation uncertainty slider">
+            <p class="help-text" id="sigmaS-help">Conditional Gaussian observation-error SD; its inverse variance is observation precision.</p>
+            <p class="validation" id="sigmaS-error" role="alert"></p>
+          </div>
+
+          <div class="control-card" data-control="alpha" data-interface="advanced" hidden>
+            <div class="control-head"><label for="alpha-number">Iteration step <span class="symbol">α</span></label><span class="number-wrap no-unit"><input id="alpha-number" type="number" min="0.05" max="1" step="0.05" value="0.25" inputmode="decimal" aria-describedby="alpha-help alpha-error"></span></div>
+            <input id="alpha-range" type="range" min="0.05" max="1" step="0.05" value="0.25" aria-label="Iteration step slider">
+            <p class="help-text" id="alpha-help">Fraction of the remaining numerical distance taken per iteration. It is not precision, physical time, attention, or a biological learning rate. The raw step η=α/(πp+πs) is derived only.</p>
+            <p class="validation" id="alpha-error" role="alert"></p>
+          </div>
+
+          <div id="simulation-controls" hidden>
+            <hr class="control-divider">
+            <h2 class="group-heading"><span class="simple-copy">Simulated observation</span><span class="advanced-copy">Observation generator</span></h2>
+            <div class="control-card" data-control="xStar">
+              <div class="control-head"><label for="xStar-number"><span class="simple-copy">Simulated true value<span class="technical-term">Generator truth x*</span></span><span class="advanced-copy">True state for simulation <span class="symbol">x*</span></span></label><span class="number-wrap"><input id="xStar-number" type="number" min="-100" max="100" step="0.1" value="70.0" inputmode="decimal" aria-describedby="xStar-help xStar-error"><span class="unit">U</span></span></div>
+              <input id="xStar-range" type="range" min="-100" max="100" step="0.1" value="70" aria-label="True state for simulation slider">
+              <p class="help-text" id="xStar-help">Known to the simulator for generation and evaluation; unavailable to the posterior calculation.</p>
+              <p class="validation" id="xStar-error" role="alert"></p>
+            </div>
+            <div class="control-card" data-interface="advanced" hidden>
+              <label for="seed-input"><strong>Seed</strong></label>
+              <input id="seed-input" type="text" inputmode="text" autocomplete="off" spellcheck="false" aria-describedby="seed-help seed-error">
+              <p class="help-text" id="seed-help">Unsigned 64-bit decimal or hexadecimal. Applying a seed resets the normal draw sequence to index zero.</p>
+              <p class="validation" id="seed-error" role="alert"></p>
+              <div class="seed-actions"><button type="button" id="apply-seed-button">Apply seed</button><button type="button" id="reset-sequence-button">Reset sequence</button></div>
+            </div>
+            <div class="generator-actions"><button type="button" class="primary" id="generate-button"><span class="simple-copy">Generate new observation</span><span class="advanced-copy">Generate next observation</span></button></div>
+          </div>
+        </div>
+        <p class="control-note"><span class="simple-copy">Blank or invalid entries preserve the last valid values. Generated observations are not clamped.</span><span class="advanced-copy">Blank and invalid entries preserve the last valid model and generator state. Generated observations are never clamped to slider bounds.</span></p>
+      </aside>
+
+      <div class="workspace">
+        <section class="generator-strip surface" id="generator-strip" aria-label="Simulation generator result" hidden>
+          <article><span class="metric-label"><span class="simple-copy">Simulated true value · x*</span><span class="advanced-copy">True state for simulation · x*</span></span><strong class="metric-value" id="generator-xstar">70.000 U</strong><small class="metric-note">generator truth (evaluation only)</small></article>
+          <article><span class="metric-label">Generated observation · y<sub>i</sub></span><strong class="metric-value" id="generator-y">—</strong><small class="metric-note">passed to unchanged inference</small></article>
+          <article data-interface="advanced" hidden><span class="metric-label">Realized observation error · ε<sub>i</sub></span><strong class="metric-value" id="generator-epsilon">—</strong><small class="metric-note" id="generator-z">Standardized error zᵢ: —</small></article>
+          <article data-interface="advanced" hidden><span class="metric-label">Simulation-only estimation error</span><strong class="metric-value" id="generator-estimation-error">—</strong><small class="metric-note" id="generator-index">Normal draw index i: —</small></article>
+        </section>
+
+        <p class="provenance-notice" id="observation-provenance-notice" role="note" hidden></p>
+
+        <p class="empty-state surface" id="simulation-empty" hidden>No observation generated yet.</p>
+
+        <section class="summary surface" id="simple-summary" aria-label="Core analytical result" data-interface="simple">
+          <article><span class="metric-label">Starting expectation</span><strong id="simple-summary-mu-p" data-full-precision="40">40.00 U</strong><small>prior mean μ<sub>p</sub></small></article>
+          <article><span class="metric-label">Observation</span><strong id="simple-summary-y" data-full-precision="70">70.00 U</strong><small>new evidence y</small></article>
+          <article class="result-emphasis"><span class="metric-label">Updated estimate</span><strong id="simple-summary-mu-post" data-full-precision="64">64.00 U</strong><small>analytical posterior mean</small></article>
+          <article><span class="metric-label">Updated uncertainty</span><strong id="simple-summary-sigma-post" data-full-precision="4.47213595499958">4.47 U</strong><small>conditional posterior SD</small></article>
+        </section>
+
+        <section class="summary surface" id="primary-summary" aria-label="Primary analytical and numerical results" data-interface="advanced" hidden>
+          <article><span class="metric-label">Posterior mean</span><strong id="summary-mu-post">64.000 U</strong><small>exact analytical result</small></article>
+          <article><span class="metric-label">Conditional posterior uncertainty</span><strong id="summary-sigma-post">4.472 U</strong><small>σ<sub>post</sub>, within one trial</small></article>
+          <article><span class="metric-label">Current estimate</span><strong id="summary-current">40.000 U</strong><small id="summary-iteration">numerical iteration k = 0</small></article>
+          <article><span class="metric-label">Convergence error</span><strong id="summary-residual">0.8000</strong><small id="summary-convergence">not yet converged</small></article>
+        </section>
+
+        <section class="panel-grid" id="model-panels" aria-label="Views of the unchanged inference model">
+          <article class="panel surface" aria-labelledby="distribution-heading">
+            <div class="panel-head"><div><p class="panel-kicker"><span class="simple-copy">See the result</span><span class="advanced-copy">Panel 1 · Analytical distributions</span></p><h2 id="distribution-heading"><span class="simple-copy">How the estimate changes</span><span class="advanced-copy">Prior, likelihood, and posterior</span></h2><p class="panel-copy"><span class="simple-copy">The same prior, likelihood, and exact posterior shown on one shared scale.</span><span class="advanced-copy">True density heights over an expanded real-valued axis. A simulation truth marker is evaluation-only.</span></p></div><span class="tag">Exact</span></div>
+            <div class="canvas-wrap"><canvas id="distribution-canvas" role="img" aria-label="Prior, likelihood, and posterior density curves; detailed numerical summary follows" aria-describedby="distribution-summary"></canvas></div>
+            <div class="legend"><span class="legend-item"><span class="swatch" style="--swatch:var(--blue)"></span>Prior density</span><span class="legend-item"><span class="swatch dashed" style="--swatch:var(--coral)"></span>Likelihood</span><span class="legend-item"><span class="swatch" style="--swatch:var(--teal)"></span>Posterior density</span><span class="legend-item" id="truth-legend" hidden>◆ generator truth (evaluation only)</span></div>
+            <div class="stats" id="distribution-summary"><article><span class="metric-label">Prior SD</span><strong id="distribution-prior-sd">10.000 U</strong></article><article><span class="metric-label">Observation SD</span><strong id="distribution-sensory-sd">5.000 U</strong></article><article><span class="metric-label">Posterior SD</span><strong id="distribution-posterior-sd">4.472 U</strong></article></div>
+            <p class="chart-summary" id="plot-domain">Axis: 0.00 to 110.00 U.</p>
+          </article>
+
+          <article class="panel surface" aria-labelledby="simple-movement-heading" id="simple-movement-panel" data-interface="simple">
+            <div class="panel-head"><div><p class="panel-kicker">See the result</p><h2 id="simple-movement-heading">From expectation to updated estimate</h2><p class="panel-copy">An exact movement from the prior mean to the analytical posterior mean. No optimizer step is shown.</p></div><span class="tag">Analytical</span></div>
+            <div class="canvas-wrap compact"><canvas id="simple-movement-canvas" role="img" aria-label="Starting expectation, observation, and exact updated estimate" aria-describedby="simple-movement-summary"></canvas></div>
+            <p class="simple-movement-values" id="simple-movement-summary"><span>Starting expectation <strong id="movement-mu-p">40.00 U</strong></span><span>Observation <strong id="movement-y">70.00 U</strong></span><span>Updated estimate <strong id="movement-mu-post">64.00 U</strong></span></p>
+          </article>
+
+          <article class="panel surface" aria-labelledby="errors-heading" data-interface="advanced" hidden>
+            <div class="panel-head"><div><p class="panel-kicker">Panel 2 · Numerical state</p><h2 id="errors-heading">Prediction errors and estimate movement</h2><p class="panel-copy">Sensory error stays y − m<sub>k</sub>; generator truth is never its target.</p></div><span class="tag" id="error-iteration-tag">k = 0</span></div>
+            <div class="canvas-wrap compact"><canvas id="error-canvas" role="img" aria-label="Current and next numerical estimates with signed sensory and prior errors; detailed values follow" aria-describedby="error-summary"></canvas></div>
+            <div class="stats" id="error-summary"><article><span class="metric-label">Sensory error</span><strong id="sensory-error">+30.000 U</strong></article><article><span class="metric-label">Prior error</span><strong id="prior-error">0.000 U</strong></article><article><span class="metric-label">Next estimate</span><strong id="next-estimate">46.000 U</strong></article></div>
+            <p class="chart-summary">Positive sensory error means the observation is larger than the current predicted observation.</p>
+          </article>
+
+          <article class="panel surface" aria-labelledby="weight-heading">
+            <div class="panel-head"><div><p class="panel-kicker"><span class="simple-copy">Understand the weighting</span><span class="advanced-copy">Panel 3 · Precision and flow</span></p><h2 id="weight-heading"><span class="simple-copy">What influenced the result</span><span class="advanced-copy">Relative precision and update flow</span></h2><p class="panel-copy"><span class="simple-copy">The prior and observation weights sum to 100%. Lower uncertainty produces greater relative influence.</span><span class="advanced-copy">Absolute precision uses U⁻². Relative weights are normalized proportions.</span></p></div><span class="tag">Derived</span></div>
+            <div class="weight-bar" role="img" aria-label="Relative prior and observation weights"><div class="weight-prior" id="prior-weight-bar" style="width:20%"><span id="prior-weight-bar-label">Prior 20.0%</span></div><div class="weight-observation" id="observation-weight-bar" style="width:80%"><span id="observation-weight-bar-label">Observation 80.0%</span></div></div>
+            <p class="simple-weight-copy simple-copy" id="simple-weight-summary">Prior influence 20.0%; observation influence 80.0%. Lower uncertainty corresponds to higher precision and therefore greater relative weight.</p>
+            <table data-interface="advanced" hidden><caption class="sr-only">Precisions, weights, and weighted errors</caption><thead><tr><th>Quantity</th><th>Definition</th><th>Value</th></tr></thead><tbody>
+              <tr><td>Prior precision</td><td>τ<sub>p</sub> = 1/σ<sub>p</sub>²</td><td id="prior-precision">0.010000 U⁻²</td></tr>
+              <tr><td>Observation precision</td><td>τ<sub>s</sub> = 1/σ<sub>s</sub>²</td><td id="sensory-precision">0.040000 U⁻²</td></tr>
+              <tr><td>Prior weight</td><td>w<sub>p</sub></td><td id="prior-weight">20.0%</td></tr>
+              <tr><td>Observation weight</td><td>w<sub>s</sub></td><td id="observation-weight">80.0%</td></tr>
+              <tr><td>Weighted prior error</td><td>τ<sub>p</sub>ε<sub>p,k</sub></td><td id="weighted-prior-error">0 U⁻¹</td></tr>
+              <tr><td>Weighted sensory error</td><td>τ<sub>s</sub>ε<sub>s,k</sub></td><td id="weighted-sensory-error">+1.2 U⁻¹</td></tr>
+            </tbody></table>
+            <p class="distinction" data-interface="advanced" hidden><strong>Separate quantities:</strong> precision is reciprocal variance; weight is normalized contribution; α controls numerical movement only.</p>
+          </article>
+
+          <article class="panel surface" aria-labelledby="convergence-heading" data-interface="advanced" hidden>
+            <div class="panel-head"><div><p class="panel-kicker">Panel 4 · Normalized objective descent</p><h2 id="convergence-heading">Numerical convergence</h2><p class="panel-copy">Iteration k is a numerical index, distinct from independent trial index i and display cadence. The analytical posterior remains the exact target.</p></div><span class="tag" id="convergence-tag">Ready</span></div>
+            <fieldset class="dynamics-view"><legend>Dynamics view</legend><label class="choice"><input id="dynamics-view-estimate" type="radio" name="dynamics-view" value="estimate" checked> Estimate by iteration</label><label class="choice"><input id="dynamics-view-objective" type="radio" name="dynamics-view" value="objective"> Objective and update</label></fieldset>
+            <div class="canvas-wrap compact"><canvas id="convergence-canvas" role="img" aria-label="Estimate by iteration; current numerical dynamics with detailed table following" aria-describedby="dynamics-chart-summary dynamics-summary-table"></canvas></div>
+            <div class="legend" id="estimate-legend"><span class="legend-item"><span class="swatch" style="--swatch:var(--violet)"></span>Numerical estimate trajectory</span><span class="legend-item"><span class="swatch dashed" style="--swatch:var(--teal)"></span>Analytical posterior mean</span></div>
+            <div class="legend" id="objective-legend" hidden><span class="legend-item"><span class="swatch" style="--swatch:var(--violet)"></span>Total objective</span><span class="legend-item"><span class="swatch dashed" style="--swatch:var(--coral)"></span>Sensory component</span><span class="legend-item"><span class="swatch dashed" style="--swatch:var(--blue)"></span>Prior component</span><span class="legend-item"><span class="marker-symbol">●</span>Current</span><span class="legend-item"><span class="marker-symbol">□</span>Next</span><span class="legend-item"><span class="marker-symbol">◆</span>Analytical target</span></div>
+            <p class="chart-summary" id="dynamics-chart-summary">Estimate by iteration at k = 0. Current estimate 40.000 U; next estimate 46.000 U; analytical target 64.000 U; not yet converged.</p>
+            <div class="transport" aria-label="Numerical trajectory controls"><button type="button" id="reset-button">Reset trajectory</button><button type="button" id="step-button">Step</button><button type="button" class="primary" id="play-button">Play</button><button type="button" id="pause-button" disabled>Pause</button><button type="button" id="converge-button">Run to convergence</button><label for="cadence-select">Animation cadence <select id="cadence-select"><option value="700">Slow</option><option value="350" selected>Medium</option><option value="140">Fast</option></select></label></div>
+            <p class="transport-status" id="convergence-summary"><span id="trajectory-state">Initialized at prior mean.</span><strong><span id="iteration-readout">k = 0</span> · <span id="residual-readout">rₖ = 0.8000</span></strong></p>
+            <div class="dynamics-table-wrap" tabindex="0"><table id="dynamics-summary-table"><caption>Current numerical dynamics</caption><thead><tr><th>Quantity</th><th>Symbol</th><th>Value and unit</th></tr></thead><tbody>
+              <tr><td>Selected view</td><td>—</td><td id="diag-view">Estimate by iteration</td></tr><tr><td>Current numerical estimate</td><td>μ<sub>k</sub></td><td id="diag-current">40.000 U</td></tr><tr><td>Analytical target</td><td>μ<sub>post</sub></td><td id="diag-target">64.000 U</td></tr><tr><td>Next estimate</td><td>μ<sub>k+1</sub></td><td id="diag-next">46.000 U</td></tr>
+              <tr><td>Sensory error</td><td>y−μ<sub>k</sub></td><td id="diag-sensory-error">+30.000 U</td></tr><tr><td>Prior error</td><td>μ<sub>p</sub>−μ<sub>k</sub></td><td id="diag-prior-error">0.000 U</td></tr><tr><td>Weighted sensory contribution</td><td>π<sub>s</sub>(y−μ<sub>k</sub>)</td><td id="diag-weighted-sensory">+1.20000 U⁻¹</td></tr><tr><td>Weighted prior contribution</td><td>π<sub>p</sub>(μ<sub>p</sub>−μ<sub>k</sub>)</td><td id="diag-weighted-prior">0 U⁻¹</td></tr>
+              <tr><td>Negative gradient</td><td>−F′(μ<sub>k</sub>)</td><td id="diag-negative-gradient">+1.20000 U⁻¹</td></tr><tr><td>Objective derivative</td><td>F′(μ<sub>k</sub>)</td><td id="diag-derivative">−1.20000 U⁻¹</td></tr><tr><td>Total precision / curvature</td><td>λ</td><td id="diag-curvature">0.050000 U⁻²</td></tr><tr><td>Iteration step</td><td>α</td><td id="diag-alpha">0.25</td></tr><tr><td>Derived raw step</td><td>η=α/λ</td><td id="diag-eta">5.00000 U²</td></tr><tr><td>Numerical increment</td><td>Δμ<sub>k</sub></td><td id="diag-increment">+6.000 U</td></tr>
+              <tr><td>Current objective</td><td>F(μ<sub>k</sub>)</td><td id="diag-objective">18.0000</td></tr><tr><td>Minimum objective</td><td>F*</td><td id="diag-minimum">3.60000</td></tr><tr><td>Objective gap</td><td>F(μ<sub>k</sub>)−F*</td><td id="diag-gap">14.4000</td></tr><tr><td>Convergence residual</td><td>r<sub>k</sub></td><td id="diag-residual">0.8000</td></tr><tr><td>Convergence state</td><td>—</td><td id="diag-convergence">Not yet converged</td></tr>
+            </tbody></table></div>
+            <p class="validation" id="safety-warning" role="alert"></p>
+          </article>
+        </section>
+
+        <section class="batch-panel surface" id="batch-panel" aria-labelledby="batch-heading" data-interface="advanced" hidden>
+          <div class="panel-head"><div><p class="panel-kicker">Independent repetitions</p><h2 id="batch-heading">Independent repeated trials</h2><p class="panel-copy">Every trial starts from the same prior and uses one newly generated observation. Trials are not sequential updates.</p></div><span class="tag">Simulation only</span></div>
+          <div class="batch-toolbar">
+            <div><label for="batch-size"><strong>Independent trial count</strong></label><br><select id="batch-size"><option value="100">100</option><option value="1000">1,000</option><option value="10000">10,000</option></select><div class="batch-actions"><button type="button" class="secondary" id="run-batch-button">Run independent trials</button></div></div>
+            <fieldset><legend>Repeated-trial view</legend><label class="choice"><input id="batch-view-observations" type="radio" name="batch-view" value="observation" checked> Observations</label><label class="choice"><input id="batch-view-posterior" type="radio" name="batch-view" value="posteriorMean"> One-observation posterior means</label></fieldset>
+          </div>
+          <p class="batch-meta" id="batch-meta">No batch generated yet.</p>
+          <div id="batch-results" hidden>
+            <h3 id="batch-view-heading">Observation sampling distribution</h3>
+            <div class="batch-layout">
+              <div><div class="canvas-wrap"><canvas id="batch-canvas" role="img" aria-label="Histogram and theoretical density for independent trials; detailed comparison follows" aria-describedby="batch-chart-summary batch-summary-table"></canvas></div><div class="legend"><span class="legend-item"><span class="swatch hatched" style="--swatch:var(--coral)"></span>Empirical histogram (density)</span><span class="legend-item"><span class="swatch dashed" style="--swatch:var(--blue)"></span>Theoretical density</span></div><p class="chart-summary" id="batch-chart-summary"></p></div>
+              <table class="batch-table" id="batch-summary-table"><caption>Empirical and theoretical repeated-trial comparison</caption><thead><tr><th>Summary</th><th>Mean</th><th>SD</th></tr></thead><tbody><tr><th scope="row">Theoretical</th><td id="batch-theory-mean"></td><td id="batch-theory-sd"></td></tr><tr><th scope="row">Empirical</th><td id="batch-empirical-mean"></td><td id="batch-empirical-sd"></td></tr></tbody></table>
+            </div>
+            <p class="distinction"><strong>Conditional posterior uncertainty:</strong> <span id="conditional-sd"></span>. <strong>Across-trial posterior-mean variability:</strong> <span id="across-trial-sd"></span>. These are different quantities.</p>
+          </div>
+        </section>
+
+        <details class="readout-details surface" data-interface="advanced" hidden>
+          <summary>Complete technical readout</summary>
+          <dl class="readout-grid">
+            <div><dt>Prior variance</dt><dd id="prior-variance">100.00 U²</dd></div><div><dt>Observation variance</dt><dd id="observation-variance">25.00 U²</dd></div><div><dt>Posterior precision / curvature</dt><dd id="posterior-precision">0.050000 U⁻²</dd></div><div><dt>Posterior variance</dt><dd id="posterior-variance">20.000 U²</dd></div><div><dt>Analytical posterior mean</dt><dd id="posterior-mean">64.000 U</dd></div><div><dt>Negative gradient</dt><dd id="negative-gradient">+1.20000 U⁻¹</dd></div><div><dt>Derived raw step</dt><dd id="eta-readout">5.00000 U²</dd></div><div><dt>Seed</dt><dd id="seed-readout">not initialized</dd></div><div><dt>Next normal draw index</dt><dd id="next-index-readout">not initialized</dd></div><div><dt>State space</dt><dd>all finite real values; bounds are display-only</dd></div>
+          </dl>
+        </details>
+      </div>
+    </section>
+
+    <div class="status-region" id="status-message" role="status" aria-live="polite" aria-atomic="true">Simple interface initialized with the direct observation route.</div>
+
+    <details class="scope-details surface" id="model-scope-details">
+      <summary><span class="simple-copy">Model scope, limitations, and sources</span><span class="advanced-copy">Equations, distinctions, limitations, and sources</span></summary>
+    <section class="explanation" aria-label="Equations, distinctions, limitations, and sources">
+      <section class="surface">
+        <p class="section-label">Mathematics and interpretation</p><h2>One exact target, one numerical update path</h2>
+        <details open><summary>Quadratic objective and analytical target</summary><p>For precision, π is an exact alias of the inherited τ: π<sub>p</sub> ≡ τ<sub>p</sub> = 1/σ<sub>p</sub>² and π<sub>s</sub> ≡ τ<sub>s</sub> = 1/σ<sub>s</sub>².</p><span class="equation" tabindex="0">F(μ) = ½π<sub>s</sub>(y−μ)² + ½π<sub>p</sub>(μ−μ<sub>p</sub>)²</span><span class="equation" tabindex="0">F′(μ) = π<sub>s</sub>(μ−y) + π<sub>p</sub>(μ−μ<sub>p</sub>)</span><span class="equation" tabindex="0">F″(μ) = λ = π<sub>p</sub> + π<sub>s</sub> &gt; 0</span><span class="equation" tabindex="0">μ<sub>post</sub> = (π<sub>p</sub>μ<sub>p</sub> + π<sub>s</sub>y) / (π<sub>p</sub>+π<sub>s</sub>)</span><p>F is a quadratic negative-log-posterior objective up to an additive constant. Its unique minimizer is the unchanged analytical posterior mean. The numerical estimate approximates that known target; it does not replace the analytical solution.</p></details>
+        <details open><summary>Normalized precision-weighted gradient descent</summary><span class="equation" tabindex="0">μ<sub>k+1</sub> = μ<sub>k</sub> + α/(π<sub>p</sub>+π<sub>s</sub>)[π<sub>s</sub>(y−μ<sub>k</sub>) + π<sub>p</sub>(μ<sub>p</sub>−μ<sub>k</sub>)]</span><span class="equation" tabindex="0">μ<sub>k+1</sub> = μ<sub>k</sub> + α(μ<sub>post</sub>−μ<sub>k</sub>)</span><p>The two forms are algebraically equivalent and are cross-checked numerically. The derived raw step η = α/(π<sub>p</sub>+π<sub>s</sub>) is displayed but never independently controlled. The public iteration step is restricted to 0.05 ≤ α ≤ 1.</p></details>
+        <details><summary>Closed form, stability, and objective contraction</summary><span class="equation" tabindex="0">μ<sub>k</sub> = μ<sub>post</sub> + (1−α)<sup>k</sup>(μ<sub>0</sub>−μ<sub>post</sub>)</span><span class="equation" tabindex="0">0 &lt; α &lt; 2 &nbsp; ⇔ &nbsp; 0 &lt; η &lt; 2/λ</span><span class="equation" tabindex="0">F(μ<sub>k</sub>)−F* = ½λ(μ<sub>k</sub>−μ<sub>post</sub>)²</span><span class="equation" tabindex="0">F(μ<sub>k+1</sub>)−F* = (1−α)²[F(μ<sub>k</sub>)−F*]</span><p>The full mathematical interval includes sign-alternating overshoot for 1 &lt; α &lt; 2. The interface intentionally excludes that region. Numerical convergence means the inherited dimensionless residual is below 10<sup>−6</sup>, subject to the 10,000-step safety limit.</p></details>
+        <details><summary>Generation, independent trials, and indices</summary><span class="equation" tabindex="0">z<sub>i</sub> ~ N(0,1) &nbsp; ε<sub>i</sub> = σ<sub>s</sub>z<sub>i</sub> &nbsp; y<sub>i</sub> = x* + ε<sub>i</sub></span><span class="equation" tabindex="0">μ<sub>post,i</sub>|x* ~ N(w<sub>p</sub>μ<sub>p</sub> + w<sub>s</sub>x*, w<sub>s</sub>²σ<sub>s</sub>²)</span><p>Trial/draw index i labels independent observations. Numerical iteration k labels optimizer steps for one active observation. Animation cadence is wall-clock display timing only. Batches remain independent analytical one-observation posteriors with no trajectory or shared update state.</p></details>
+        <details><summary>Reproducibility boundary</summary><p>Version 3 preserves the Version 2 PCG32 XSH-RR and Box–Muller sequence exactly. The finite sequence is pseudorandom and deterministic, not exact continuous randomness or a cryptographic facility.</p></details>
+      </section>
+
+      <section class="surface">
+        <p class="section-label">Scope controls</p><h2>Limitations</h2>
+        <ol class="limitations-list"><li>One scalar latent variable and one scalar observation.</li><li>The model is static, not a temporal world model.</li><li>The prior and observation error are Gaussian.</li><li>The observation mapping is fixed and identical.</li><li>Precisions remain fixed during a trajectory.</li><li>Each trajectory begins at the prior mean by convention.</li><li>Numerical iteration is not physical or neural time.</li><li>The analytical posterior is known, so iteration is demonstrative rather than necessary.</li><li>The raw gradient step is normalized by total precision.</li><li>The stable oscillatory region 1 &lt; α &lt; 2 is excluded from the interface.</li><li>Independent trials do not learn from or update one another.</li><li>The model excludes hierarchy, action, active inference, and parameter learning.</li><li>It does not establish a neural implementation or biological realism.</li><li>It does not represent psychological, psychedelic, or clinical states.</li><li>It is educational, not diagnostic, therapeutic, or validated scientific software.</li><li>It uses finite-precision deterministic computation and pseudorandom sampling.</li></ol>
+        <details open><summary>Primary and authoritative sources</summary><ol class="sources"><li><a href="https://www.cs.ubc.ca/~murphyk/Papers/bayesGauss.pdf">Murphy, Conjugate Bayesian analysis of the Gaussian distribution</a> — Gaussian conjugacy and precision weighting.</li><li><a href="https://web.stanford.edu/~boyd/cvxbook/">Boyd &amp; Vandenberghe, Convex Optimization</a> — quadratic objectives and gradient descent.</li><li><a href="https://doi.org/10.1038/4580">Rao &amp; Ballard (1999)</a> — historical predictive-coding context, not biological validation of this tool.</li><li><a href="https://doi.org/10.1016/j.jmp.2015.11.003">Bogacz (2017)</a> — mathematical context for error-based optimization.</li><li><a href="https://doi.org/10.1098/rstb.2005.1622">Friston (2005)</a> — broader theoretical context, not demonstrated implementation.</li><li><a href="https://doi.org/10.6028/NIST.TN.1900">NIST TN 1900</a> — observation and measurement-uncertainty models.</li><li><a href="https://doi.org/10.1214/aoms/1177706645">Box &amp; Muller (1958)</a> and <a href="https://www.pcg-random.org/pdf/hmc-cs-2014-0905.pdf">O’Neill (2014)</a> with the <a href="https://www.pcg-random.org/download.html">official PCG reference</a> — preserved reproducible generator.</li><li><a href="https://doi.org/10.6028/NIST.SP.800-22r1a">NIST SP 800-22 Rev. 1a</a> — limits of statistical generator tests.</li><li><a href="https://www.nist.gov/pml/nist-technical-note-1297">NIST TN 1297</a> — unbounded Gaussian support.</li><li><a href="https://doi.org/10.1038/415429a">Ernst &amp; Banks (2002)</a> — task-specific reciprocal-variance integration evidence.</li><li><a href="https://www.w3.org/TR/WCAG22/">WCAG 2.2</a> — accessibility conformance target.</li></ol></details>
+      </section>
+    </section>
+    </details>
+  </main>
+
+  <footer class="site-footer" id="site-footer">
+    <p>Created and developed by Adam Asmaeil · Copyright © 2026 Adam Asmaeil · Licensed under the <a href="LICENSE">Apache License 2.0</a> · <a href="THIRD_PARTY_NOTICES.md">Third-party notices</a> · <a href="CITATION.cff">How to cite</a></p>
+    <p>Educational demonstration—not clinical, diagnostic, or independently validated scientific software.</p>
+  </footer>
+
+  <script id="model-core">
+/*
+ * Pure mathematical, pseudorandom, sampling, and render-data layer for Version 3.
+ * No DOM access, timers, animation state, network access, rounding, or model-value clamps.
+ */
+(function exposePredictiveProcessingModel(root, factory) {
+  const api = factory();
+  if (typeof module === "object" && module.exports) module.exports = api;
+  if (root) root.PPModel = api;
+})(typeof globalThis !== "undefined" ? globalThis : this, function buildModelApi() {
+  "use strict";
+
+  const UI_RANGES = Object.freeze({
+    muP: Object.freeze({ min: -100, max: 100 }),
+    y: Object.freeze({ min: -100, max: 100 }),
+    xStar: Object.freeze({ min: -100, max: 100 }),
+    sigmaP: Object.freeze({ min: 1, max: 50 }),
+    sigmaS: Object.freeze({ min: 1, max: 50 }),
+    alpha: Object.freeze({ min: 0.05, max: 1 })
+  });
+
+  const DEFAULT_INPUTS = Object.freeze({
+    muP: 40,
+    y: 70,
+    xStar: 70,
+    sigmaP: 10,
+    sigmaS: 5,
+    alpha: 0.25
+  });
+
+  const CONVERGENCE_TOLERANCE = 1e-6;
+  const SAFETY_LIMIT = 10000;
+  const MAX_BATCH_SIZE = 10000;
+  const UINT32_SIZE = 4294967296;
+  const UINT64_MODULUS = 1n << 64n;
+  const UINT64_MASK = UINT64_MODULUS - 1n;
+  const PCG32_MULTIPLIER = 6364136223846793005n;
+  const DEFAULT_STREAM = 54n;
+  const ABS_TOLERANCE = 1e-12;
+  const REL_TOLERANCE = 1e-10;
+
+  function isFiniteNumber(value) {
+    return typeof value === "number" && Number.isFinite(value);
+  }
+
+  function assertFinite(value, label) {
+    if (!isFiniteNumber(value)) throw new TypeError(`${label} must be a finite number.`);
+  }
+
+  function assertPositiveFinite(value, label) {
+    if (!isFiniteNumber(value) || value <= 0) {
+      throw new RangeError(`${label} must be a finite number greater than zero.`);
+    }
+  }
+
+  function parseNumericInput(raw) {
+    if (typeof raw !== "string" && typeof raw !== "number") {
+      return { ok: false, error: "Enter a finite number." };
+    }
+    const normalized = typeof raw === "string" ? raw.trim() : String(raw);
+    if (normalized === "") return { ok: false, error: "Enter a value; blank input is not valid." };
+    const value = Number(normalized);
+    if (!Number.isFinite(value)) return { ok: false, error: "Enter a finite number." };
+    return { ok: true, value };
+  }
+
+  function validateDirectControl(key, value) {
+    const range = UI_RANGES[key];
+    if (!range) return { ok: false, error: `Unknown control: ${key}.` };
+    if (!isFiniteNumber(value)) return { ok: false, error: "Enter a finite number." };
+    if (value < range.min || value > range.max) {
+      return { ok: false, error: `Enter a value from ${range.min} to ${range.max}.` };
+    }
+    return { ok: true };
+  }
+
+  function validateInferenceValues(candidate) {
+    const errors = {};
+    if (!candidate || typeof candidate !== "object") {
+      return { ok: false, errors: { inputs: "Model inputs must be supplied as an object." } };
+    }
+    for (const key of ["muP", "y"]) {
+      if (!isFiniteNumber(candidate[key])) errors[key] = "Enter a finite number.";
+    }
+    for (const key of ["sigmaP", "sigmaS"]) {
+      if (!isFiniteNumber(candidate[key]) || candidate[key] <= 0) {
+        errors[key] = "Enter a finite number greater than zero.";
+      }
+    }
+    if (!isFiniteNumber(candidate.alpha)) errors.alpha = "Enter a finite number.";
+    else if (candidate.alpha < UI_RANGES.alpha.min || candidate.alpha > UI_RANGES.alpha.max) {
+      errors.alpha = `Enter a value from ${UI_RANGES.alpha.min} to ${UI_RANGES.alpha.max}.`;
+    }
+    return { ok: Object.keys(errors).length === 0, errors };
+  }
+
+  function validateInputs(candidate) {
+    const errors = {};
+    if (!candidate || typeof candidate !== "object") {
+      return { ok: false, errors: { inputs: "Model inputs must be supplied as an object." } };
+    }
+    for (const key of ["muP", "y", "sigmaP", "sigmaS", "alpha"]) {
+      const result = validateDirectControl(key, candidate[key]);
+      if (!result.ok) errors[key] = result.error;
+    }
+    return { ok: Object.keys(errors).length === 0, errors };
+  }
+
+  function precisionFromSd(sd) {
+    assertPositiveFinite(sd, "Standard deviation");
+    return 1 / (sd * sd);
+  }
+
+  function calculatePrecisions(sigmaP, sigmaS) {
+    const tauP = precisionFromSd(sigmaP);
+    const tauS = precisionFromSd(sigmaS);
+    return { tauP, tauS, tauPost: tauP + tauS };
+  }
+
+  function calculatePosterior(muP, y, sigmaP, sigmaS) {
+    assertFinite(muP, "Prior mean");
+    assertFinite(y, "Observation");
+    const { tauP, tauS, tauPost } = calculatePrecisions(sigmaP, sigmaS);
+    const varianceP = sigmaP * sigmaP;
+    const varianceS = sigmaS * sigmaS;
+    const variancePost = 1 / tauPost;
+    const sigmaPost = Math.sqrt(variancePost);
+    const weightP = tauP / tauPost;
+    const weightS = tauS / tauPost;
+    const muPost = (tauP * muP + tauS * y) / tauPost;
+    return {
+      muP, y, sigmaP, sigmaS, varianceP, varianceS, tauP, tauS, tauPost,
+      piP: tauP, piS: tauS, lambda: tauPost,
+      variancePost, sigmaPost, weightP, weightS, muPost
+    };
+  }
+
+  function calculateObjectiveComponents(m, inputs) {
+    assertFinite(m, "Candidate estimate");
+    const posterior = calculatePosterior(inputs.muP, inputs.y, inputs.sigmaP, inputs.sigmaS);
+    const sensory = 0.5 * posterior.piS * (inputs.y - m) ** 2;
+    const prior = 0.5 * posterior.piP * (m - inputs.muP) ** 2;
+    const total = sensory + prior;
+    if (![sensory, prior, total].every(Number.isFinite)) {
+      throw new RangeError("Objective components must remain finite.");
+    }
+    return { sensory, prior, total };
+  }
+
+  function objective(m, inputs) {
+    return calculateObjectiveComponents(m, inputs).total;
+  }
+
+  function objectiveDerivative(m, inputs) {
+    assertFinite(m, "Candidate estimate");
+    const posterior = calculatePosterior(inputs.muP, inputs.y, inputs.sigmaP, inputs.sigmaS);
+    return posterior.tauP * (m - inputs.muP) + posterior.tauS * (m - inputs.y);
+  }
+
+  function objectiveCurvature(inputs) {
+    return calculatePosterior(inputs.muP, inputs.y, inputs.sigmaP, inputs.sigmaS).tauPost;
+  }
+
+  function objectiveMinimum(inputs) {
+    const posterior = calculatePosterior(inputs.muP, inputs.y, inputs.sigmaP, inputs.sigmaS);
+    return objective(posterior.muPost, inputs);
+  }
+
+  function objectiveGap(m, inputs) {
+    assertFinite(m, "Candidate estimate");
+    const posterior = calculatePosterior(inputs.muP, inputs.y, inputs.sigmaP, inputs.sigmaS);
+    const minimum = objectiveMinimum(inputs);
+    const direct = objective(m, inputs) - minimum;
+    const completedSquare = 0.5 * posterior.lambda * (m - posterior.muPost) ** 2;
+    const difference = direct - completedSquare;
+    const tolerance = ABS_TOLERANCE + REL_TOLERANCE * Math.max(Math.abs(direct), Math.abs(completedSquare));
+    return {
+      direct,
+      completedSquare,
+      difference,
+      equivalent: Math.abs(difference) <= tolerance,
+      tolerance
+    };
+  }
+
+  function calculateErrors(m, inputs) {
+    assertFinite(m, "Current estimate");
+    const posterior = calculatePosterior(inputs.muP, inputs.y, inputs.sigmaP, inputs.sigmaS);
+    const sensoryError = inputs.y - m;
+    const priorError = inputs.muP - m;
+    const weightedSensoryError = posterior.tauS * sensoryError;
+    const weightedPriorError = posterior.tauP * priorError;
+    return {
+      predictedObservation: m,
+      sensoryError,
+      priorError,
+      weightedSensoryError,
+      weightedPriorError,
+      negativeGradient: weightedSensoryError + weightedPriorError
+    };
+  }
+
+  function calculateDynamicsDiagnostics(m, inputs) {
+    assertFinite(m, "Current estimate");
+    assertFinite(inputs.alpha, "Iteration step");
+    const posterior = calculatePosterior(inputs.muP, inputs.y, inputs.sigmaP, inputs.sigmaS);
+    const errors = calculateErrors(m, inputs);
+    const eta = inputs.alpha / posterior.lambda;
+    const increment = eta * errors.negativeGradient;
+    const nextEstimate = m + increment;
+    const equivalentNextEstimate = m + inputs.alpha * (posterior.muPost - m);
+    const updateDifference = nextEstimate - equivalentNextEstimate;
+    const updateTolerance = ABS_TOLERANCE
+      + REL_TOLERANCE * Math.max(Math.abs(nextEstimate), Math.abs(equivalentNextEstimate));
+    const currentComponents = calculateObjectiveComponents(m, inputs);
+    const nextComponents = calculateObjectiveComponents(nextEstimate, inputs);
+    const minimumObjective = objectiveMinimum(inputs);
+    const currentGap = objectiveGap(m, inputs);
+    const nextGap = objectiveGap(nextEstimate, inputs);
+    const currentResidual = convergenceResidual(m, inputs);
+    const nextResidual = convergenceResidual(nextEstimate, inputs);
+    const derivative = objectiveDerivative(m, inputs);
+    const diagnostics = {
+      currentEstimate: m,
+      nextEstimate,
+      equivalentNextEstimate,
+      posteriorTarget: posterior.muPost,
+      totalPrecision: posterior.lambda,
+      curvature: posterior.lambda,
+      sensoryError: errors.sensoryError,
+      priorError: errors.priorError,
+      weightedSensoryContribution: errors.weightedSensoryError,
+      weightedPriorContribution: errors.weightedPriorError,
+      negativeGradient: errors.negativeGradient,
+      derivative,
+      alpha: inputs.alpha,
+      eta,
+      increment,
+      currentObjective: currentComponents.total,
+      nextObjective: nextComponents.total,
+      minimumObjective,
+      currentObjectiveComponents: currentComponents,
+      nextObjectiveComponents: nextComponents,
+      currentGapDirect: currentGap.direct,
+      currentGapCompletedSquare: currentGap.completedSquare,
+      currentGapDifference: currentGap.difference,
+      nextGapDirect: nextGap.direct,
+      nextGapCompletedSquare: nextGap.completedSquare,
+      nextGapDifference: nextGap.difference,
+      currentResidual,
+      nextResidual,
+      currentConverged: currentResidual < CONVERGENCE_TOLERANCE,
+      nextConverged: nextResidual < CONVERGENCE_TOLERANCE,
+      updateDifference,
+      updateTolerance,
+      updateEquivalent: Math.abs(updateDifference) <= updateTolerance,
+      gapEquivalent: currentGap.equivalent && nextGap.equivalent,
+      posterior,
+      errors
+    };
+    if (!Object.values(diagnostics).filter((value) => typeof value === "number").every(Number.isFinite)) {
+      throw new RangeError("Dynamics diagnostics must remain finite.");
+    }
+    return diagnostics;
+  }
+
+  function oneStep(m, inputs) {
+    assertFinite(m, "Current estimate");
+    assertPositiveFinite(inputs.alpha, "Relaxation factor");
+    const diagnostics = calculateDynamicsDiagnostics(m, inputs);
+    if (!diagnostics.updateEquivalent) {
+      throw new RangeError("The weighted-error and posterior-relaxation updates disagree.");
+    }
+    return {
+      nextEstimate: diagnostics.nextEstimate,
+      equivalentNextEstimate: diagnostics.equivalentNextEstimate,
+      increment: diagnostics.increment,
+      eta: diagnostics.eta,
+      errors: diagnostics.errors,
+      posterior: diagnostics.posterior,
+      diagnostics
+    };
+  }
+
+  function convergenceResidual(m, inputs) {
+    assertFinite(m, "Current estimate");
+    const posterior = calculatePosterior(inputs.muP, inputs.y, inputs.sigmaP, inputs.sigmaS);
+    const denominator = Math.max(Math.abs(inputs.y - inputs.muP), posterior.sigmaPost);
+    return Math.abs(m - posterior.muPost) / denominator;
+  }
+
+  function closedFormEstimate(k, inputs) {
+    if (!Number.isInteger(k) || k < 0) throw new RangeError("Iteration must be a nonnegative integer.");
+    assertPositiveFinite(inputs.alpha, "Relaxation factor");
+    return closedFormEstimateFrom(inputs.muP, k, inputs);
+  }
+
+  function closedFormEstimateFrom(mu0, k, inputs) {
+    assertFinite(mu0, "Initial estimate");
+    if (!Number.isInteger(k) || k < 0) throw new RangeError("Iteration must be a nonnegative integer.");
+    assertFinite(inputs.alpha, "Iteration step");
+    const posterior = calculatePosterior(inputs.muP, inputs.y, inputs.sigmaP, inputs.sigmaS);
+    return posterior.muPost + (1 - inputs.alpha) ** k * (mu0 - posterior.muPost);
+  }
+
+  function closedFormObjectiveGap(gap0, k, alpha) {
+    if (!isFiniteNumber(gap0) || gap0 < 0) throw new RangeError("Initial objective gap must be finite and nonnegative.");
+    if (!Number.isInteger(k) || k < 0) throw new RangeError("Iteration must be a nonnegative integer.");
+    assertFinite(alpha, "Iteration step");
+    return gap0 * (1 - alpha) ** (2 * k);
+  }
+
+  function generateTrajectory(inputs, options) {
+    const config = options || {};
+    const tolerance = config.tolerance === undefined ? CONVERGENCE_TOLERANCE : config.tolerance;
+    const maxSteps = config.maxSteps === undefined ? SAFETY_LIMIT : config.maxSteps;
+    if (!isFiniteNumber(tolerance) || tolerance <= 0) {
+      throw new RangeError("Tolerance must be a finite number greater than zero.");
+    }
+    if (!Number.isInteger(maxSteps) || maxSteps < 0) {
+      throw new RangeError("Maximum steps must be a nonnegative integer.");
+    }
+    const validation = validateInferenceValues(inputs);
+    if (!validation.ok) throw new RangeError(`Invalid model inputs: ${JSON.stringify(validation.errors)}`);
+    const estimates = [inputs.muP];
+    let current = inputs.muP;
+    let residual = convergenceResidual(current, inputs);
+    let steps = 0;
+    while (residual >= tolerance && steps < maxSteps) {
+      current = oneStep(current, inputs).nextEstimate;
+      estimates.push(current);
+      steps += 1;
+      residual = convergenceResidual(current, inputs);
+    }
+    return {
+      estimates,
+      iterations: steps,
+      residual,
+      converged: residual < tolerance,
+      hitSafetyLimit: residual >= tolerance && steps >= maxSteps
+    };
+  }
+
+  function calculatePlotBounds(inputs, extraCenters) {
+    const posterior = calculatePosterior(inputs.muP, inputs.y, inputs.sigmaP, inputs.sigmaS);
+    const sigmaMax = Math.max(inputs.sigmaP, inputs.sigmaS, posterior.sigmaPost);
+    const centers = [inputs.muP, inputs.y, posterior.muPost];
+    if (Array.isArray(extraCenters)) {
+      for (const value of extraCenters) {
+        if (isFiniteNumber(value)) centers.push(value);
+      }
+    }
+    return {
+      min: Math.min(...centers) - 4 * sigmaMax,
+      max: Math.max(...centers) + 4 * sigmaMax,
+      sigmaMax
+    };
+  }
+
+  function gaussianPdf(x, mean, sd) {
+    assertFinite(x, "State value");
+    assertFinite(mean, "Distribution mean");
+    assertPositiveFinite(sd, "Standard deviation");
+    const z = (x - mean) / sd;
+    return Math.exp(-0.5 * z * z) / (sd * Math.sqrt(2 * Math.PI));
+  }
+
+  function parseSeed(raw) {
+    let value;
+    try {
+      if (typeof raw === "bigint") value = raw;
+      else if (typeof raw === "number") {
+        if (!Number.isSafeInteger(raw)) return { ok: false, error: "Enter an exact unsigned 64-bit integer." };
+        value = BigInt(raw);
+      } else if (typeof raw === "string") {
+        const normalized = raw.trim();
+        if (normalized === "") return { ok: false, error: "Enter a seed; blank input is not valid." };
+        if (!/^(?:0[xX][0-9a-fA-F]+|[0-9]+)$/.test(normalized)) {
+          return { ok: false, error: "Enter an unsigned 64-bit decimal or hexadecimal seed." };
+        }
+        value = BigInt(normalized);
+      } else return { ok: false, error: "Enter an unsigned 64-bit decimal or hexadecimal seed." };
+    } catch (error) {
+      return { ok: false, error: "Enter an unsigned 64-bit decimal or hexadecimal seed." };
+    }
+    if (value < 0n || value > UINT64_MASK) {
+      return { ok: false, error: `Enter a seed from 0 to ${UINT64_MASK.toString()}.` };
+    }
+    return {
+      ok: true,
+      value,
+      canonical: value.toString(10),
+      hexadecimal: `0x${value.toString(16).padStart(16, "0")}`
+    };
+  }
+
+  function normalizeSeed(seed) {
+    const parsed = parseSeed(seed);
+    if (!parsed.ok) throw new RangeError(parsed.error);
+    return parsed.value;
+  }
+
+  function nextUint32(state) {
+    if (!state || typeof state.state !== "bigint" || typeof state.increment !== "bigint") {
+      throw new TypeError("PCG32 state must contain BigInt state and increment values.");
+    }
+    const oldState = state.state;
+    state.state = (oldState * PCG32_MULTIPLIER + state.increment) & UINT64_MASK;
+    const xorshifted = Number((((oldState >> 18n) ^ oldState) >> 27n) & 0xffffffffn) >>> 0;
+    const rotation = Number(oldState >> 59n) & 31;
+    return ((xorshifted >>> rotation) | (xorshifted << ((-rotation) & 31))) >>> 0;
+  }
+
+  function PCG32(seed, stream) {
+    const seedValue = normalizeSeed(seed);
+    const streamValue = stream === undefined ? DEFAULT_STREAM : normalizeSeed(stream);
+    const state = { state: 0n, increment: ((streamValue << 1n) | 1n) & UINT64_MASK };
+    nextUint32(state);
+    state.state = (state.state + seedValue) & UINT64_MASK;
+    nextUint32(state);
+    return state;
+  }
+
+  function uint32ToOpenUnit(r) {
+    if (!Number.isInteger(r) || r < 0 || r > 0xffffffff) {
+      throw new RangeError("Uniform source value must be an unsigned 32-bit integer.");
+    }
+    return (r + 0.5) / UINT32_SIZE;
+  }
+
+  function createNormalGenerator(seed, stream) {
+    let seedValue = normalizeSeed(seed);
+    const streamValue = stream === undefined ? DEFAULT_STREAM : normalizeSeed(stream);
+    let pcg = PCG32(seedValue, streamValue);
+    let cached = null;
+    let index = 0;
+    let uniformCount = 0;
+
+    function nextNormal() {
+      let value;
+      if (cached !== null) {
+        value = cached;
+        cached = null;
+      } else {
+        const u1 = uint32ToOpenUnit(nextUint32(pcg));
+        const u2 = uint32ToOpenUnit(nextUint32(pcg));
+        uniformCount += 2;
+        const magnitude = Math.sqrt(-2 * Math.log(u1));
+        const angle = 2 * Math.PI * u2;
+        value = magnitude * Math.cos(angle);
+        cached = magnitude * Math.sin(angle);
+      }
+      if (!Number.isFinite(value)) throw new RangeError("Normal generation produced a non-finite value.");
+      index += 1;
+      return value;
+    }
+
+    function next() {
+      const drawIndex = index;
+      const z = nextNormal();
+      return { index: drawIndex, z };
+    }
+
+    function reset(nextSeed) {
+      if (nextSeed !== undefined) seedValue = normalizeSeed(nextSeed);
+      pcg = PCG32(seedValue, streamValue);
+      cached = null;
+      index = 0;
+      uniformCount = 0;
+    }
+
+    return Object.freeze({
+      next,
+      nextNormal,
+      reset,
+      getIndex: () => index,
+      getUniformCount: () => uniformCount,
+      getSeed: () => seedValue,
+      getStream: () => streamValue
+    });
+  }
+
+  function generateObservation(xStar, sigmaS, z) {
+    assertFinite(xStar, "True state for simulation");
+    assertPositiveFinite(sigmaS, "Observation uncertainty");
+    assertFinite(z, "Standardized error");
+    const epsilon = sigmaS * z;
+    const y = xStar + epsilon;
+    if (!Number.isFinite(epsilon) || !Number.isFinite(y)) {
+      throw new RangeError("Generated observation values must be finite.");
+    }
+    return { z, epsilon, y };
+  }
+
+  function calculateSamplingTheory(muP, sigmaP, xStar, sigmaS) {
+    assertFinite(muP, "Prior mean");
+    assertFinite(xStar, "True state for simulation");
+    const posteriorAtMeanObservation = calculatePosterior(muP, xStar, sigmaP, sigmaS);
+    const posteriorMeanSd = posteriorAtMeanObservation.weightS * sigmaS;
+    const posteriorMeanMean = posteriorAtMeanObservation.weightP * muP
+      + posteriorAtMeanObservation.weightS * xStar;
+    return {
+      observation: { mean: xStar, sd: sigmaS, variance: sigmaS * sigmaS },
+      posteriorMean: {
+        mean: posteriorMeanMean,
+        sd: posteriorMeanSd,
+        variance: posteriorMeanSd * posteriorMeanSd
+      },
+      conditionalPosterior: {
+        sd: posteriorAtMeanObservation.sigmaPost,
+        variance: posteriorAtMeanObservation.variancePost
+      },
+      weightP: posteriorAtMeanObservation.weightP,
+      weightS: posteriorAtMeanObservation.weightS
+    };
+  }
+
+  function summarizeSamples(values) {
+    if (!Array.isArray(values) || values.length === 0) throw new RangeError("At least one sample is required.");
+    let mean = 0;
+    let sumSquares = 0;
+    let count = 0;
+    let minimum = Infinity;
+    let maximum = -Infinity;
+    for (const value of values) {
+      assertFinite(value, "Sample");
+      if (value < minimum) minimum = value;
+      if (value > maximum) maximum = value;
+      count += 1;
+      const delta = value - mean;
+      mean += delta / count;
+      sumSquares += delta * (value - mean);
+    }
+    return {
+      n: count,
+      mean,
+      sampleVariance: count > 1 ? sumSquares / (count - 1) : 0,
+      sampleSd: count > 1 ? Math.sqrt(sumSquares / (count - 1)) : 0,
+      min: minimum,
+      max: maximum
+    };
+  }
+
+  function generateIndependentBatch(inputs, seed, n) {
+    if (!inputs || typeof inputs !== "object") throw new TypeError("Batch inputs must be supplied as an object.");
+    assertFinite(inputs.muP, "Prior mean");
+    assertFinite(inputs.xStar, "True state for simulation");
+    assertPositiveFinite(inputs.sigmaP, "Prior uncertainty");
+    assertPositiveFinite(inputs.sigmaS, "Observation uncertainty");
+    if (!Number.isInteger(n) || n < 1 || n > MAX_BATCH_SIZE) {
+      throw new RangeError(`Batch size must be an integer from 1 to ${MAX_BATCH_SIZE}.`);
+    }
+    const parsedSeed = parseSeed(seed);
+    if (!parsedSeed.ok) throw new RangeError(parsedSeed.error);
+    const generator = createNormalGenerator(parsedSeed.value);
+    const rows = new Array(n);
+    const observations = new Array(n);
+    const posteriorMeans = new Array(n);
+    for (let trialIndex = 0; trialIndex < n; trialIndex += 1) {
+      const z = generator.nextNormal();
+      const generated = generateObservation(inputs.xStar, inputs.sigmaS, z);
+      const posterior = calculatePosterior(inputs.muP, generated.y, inputs.sigmaP, inputs.sigmaS);
+      rows[trialIndex] = {
+        trialIndex,
+        z,
+        epsilon: generated.epsilon,
+        y: generated.y,
+        muPost: posterior.muPost,
+        sigmaPost: posterior.sigmaPost
+      };
+      observations[trialIndex] = generated.y;
+      posteriorMeans[trialIndex] = posterior.muPost;
+    }
+    return {
+      n,
+      seed: parsedSeed.canonical,
+      indexRange: { start: 0, end: n - 1 },
+      rows,
+      observations,
+      posteriorMeans,
+      summaries: {
+        observation: summarizeSamples(observations),
+        posteriorMean: summarizeSamples(posteriorMeans)
+      },
+      theory: calculateSamplingTheory(inputs.muP, inputs.sigmaP, inputs.xStar, inputs.sigmaS)
+    };
+  }
+
+  function generateGaussianCurve(mean, sd, bounds) {
+    assertFinite(mean, "Distribution mean");
+    assertPositiveFinite(sd, "Standard deviation");
+    if (!bounds || !isFiniteNumber(bounds.min) || !isFiniteNumber(bounds.max) || bounds.max <= bounds.min) {
+      throw new RangeError("Curve bounds must be finite and increasing.");
+    }
+    const maximumSpacing = sd / 8;
+    const segments = Math.max(1, Math.ceil((bounds.max - bounds.min) / maximumSpacing));
+    const values = new Array(segments + 1);
+    for (let index = 0; index <= segments; index += 1) {
+      values[index] = bounds.min + (bounds.max - bounds.min) * index / segments;
+    }
+    if (mean >= bounds.min && mean <= bounds.max && !values.includes(mean)) values.push(mean);
+    values.sort((a, b) => a - b);
+    return {
+      mean,
+      sd,
+      maximumSpacing,
+      points: values.map((x) => ({ x, density: gaussianPdf(x, mean, sd) }))
+    };
+  }
+
+  function calculateHistogram(values, theory, options) {
+    if (!Array.isArray(values) || values.length === 0) throw new RangeError("Histogram requires samples.");
+    if (!theory || !isFiniteNumber(theory.mean)) throw new TypeError("Histogram theory requires a finite mean.");
+    assertPositiveFinite(theory.sd, "Histogram theoretical SD");
+    values.forEach((value) => assertFinite(value, "Histogram sample"));
+    const config = options || {};
+    const binCount = config.binCount === undefined
+      ? Math.max(12, Math.min(48, Math.ceil(Math.sqrt(values.length))))
+      : config.binCount;
+    if (!Number.isInteger(binCount) || binCount < 1 || binCount > 200) {
+      throw new RangeError("Histogram bin count must be an integer from 1 to 200.");
+    }
+    let min = Math.min(...values, theory.mean - 4 * theory.sd);
+    let max = Math.max(...values, theory.mean + 4 * theory.sd);
+    if (max === min) { min -= 0.5; max += 0.5; }
+    const binWidth = (max - min) / binCount;
+    const counts = new Array(binCount).fill(0);
+    for (const value of values) {
+      const index = value === max ? binCount - 1 : Math.floor((value - min) / binWidth);
+      counts[Math.max(0, Math.min(binCount - 1, index))] += 1;
+    }
+    const bins = counts.map((count, index) => {
+      const start = min + index * binWidth;
+      const end = start + binWidth;
+      const center = (start + end) / 2;
+      return {
+        index,
+        start,
+        end,
+        center,
+        count,
+        proportion: count / values.length,
+        density: count / (values.length * binWidth),
+        theoreticalDensity: gaussianPdf(center, theory.mean, theory.sd),
+        theoreticalExpectedCount: gaussianPdf(center, theory.mean, theory.sd) * binWidth * values.length
+      };
+    });
+    return {
+      n: values.length,
+      scale: "density",
+      min,
+      max,
+      binCount,
+      binWidth,
+      bins,
+      countTotal: counts.reduce((sum, count) => sum + count, 0),
+      empirical: summarizeSamples(values),
+      theory: { mean: theory.mean, sd: theory.sd }
+    };
+  }
+
+  function generateDistributionRenderData(inputs, extraCenters) {
+    const posterior = calculatePosterior(inputs.muP, inputs.y, inputs.sigmaP, inputs.sigmaS);
+    const bounds = calculatePlotBounds(inputs, extraCenters);
+    const curves = {
+      prior: generateGaussianCurve(inputs.muP, inputs.sigmaP, bounds),
+      likelihood: generateGaussianCurve(inputs.y, inputs.sigmaS, bounds),
+      posterior: generateGaussianCurve(posterior.muPost, posterior.sigmaPost, bounds)
+    };
+    const yMax = Math.max(...Object.values(curves).flatMap((curve) => curve.points.map((point) => point.density))) * 1.14;
+    return {
+      bounds: { ...bounds, yMin: 0, yMax },
+      curves,
+      markers: { prior: inputs.muP, observation: inputs.y, posterior: posterior.muPost },
+      posterior
+    };
+  }
+
+  function generateErrorRenderData(m, inputs, extraCenters) {
+    const diagnostics = calculateDynamicsDiagnostics(m, inputs);
+    const bounds = calculatePlotBounds(inputs, [...(extraCenters || []), m, diagnostics.nextEstimate]);
+    return {
+      bounds,
+      currentEstimate: m,
+      nextEstimate: diagnostics.nextEstimate,
+      priorMean: inputs.muP,
+      observation: inputs.y,
+      sensoryError: diagnostics.sensoryError,
+      priorError: diagnostics.priorError
+    };
+  }
+
+  function generateEstimateTrajectoryData(trajectory, inputs) {
+    if (!Array.isArray(trajectory) || trajectory.length === 0) throw new RangeError("Estimate trajectory requires at least one point.");
+    trajectory.forEach((value) => assertFinite(value, "Trajectory estimate"));
+    const posterior = calculatePosterior(inputs.muP, inputs.y, inputs.sigmaP, inputs.sigmaS);
+    const minValue = Math.min(...trajectory, posterior.muPost);
+    const maxValue = Math.max(...trajectory, posterior.muPost);
+    const spread = Math.max(maxValue - minValue, posterior.sigmaPost * 0.35, 1e-9);
+    return {
+      points: trajectory.map((estimate, iteration) => ({ iteration, estimate })),
+      target: posterior.muPost,
+      bounds: {
+        xMin: 0,
+        xMax: Math.max(10, trajectory.length - 1),
+        yMin: minValue - 0.18 * spread,
+        yMax: maxValue + 0.18 * spread
+      }
+    };
+  }
+
+  function generateObjectiveCurve(inputs, dynamicsState, options) {
+    const state = dynamicsState || {};
+    const currentEstimate = state.currentEstimate === undefined ? inputs.muP : state.currentEstimate;
+    assertFinite(currentEstimate, "Current estimate");
+    const diagnostics = calculateDynamicsDiagnostics(currentEstimate, inputs);
+    const nextEstimate = state.nextEstimate === undefined ? diagnostics.nextEstimate : state.nextEstimate;
+    assertFinite(nextEstimate, "Next estimate");
+    const markedValues = [inputs.muP, inputs.y, diagnostics.posteriorTarget, currentEstimate, nextEstimate];
+    const sigmaMax = Math.max(inputs.sigmaP, inputs.sigmaS, diagnostics.posterior.sigmaPost);
+    const requested = options || {};
+    const markedMin = Math.min(...markedValues);
+    const markedMax = Math.max(...markedValues);
+    const naturalSpan = Math.max(markedMax - markedMin, 2 * sigmaMax, 1e-9);
+    let min = isFiniteNumber(requested.min) ? Math.min(requested.min, markedMin) : markedMin - 0.2 * naturalSpan;
+    let max = isFiniteNumber(requested.max) ? Math.max(requested.max, markedMax) : markedMax + 0.2 * naturalSpan;
+    if (!(max > min)) { min -= 0.5; max += 0.5; }
+    const span = max - min;
+    const segments = Math.max(256, Number.isInteger(requested.segments) ? requested.segments : 256);
+    const xValues = Array.from({ length: segments + 1 }, (_, index) => min + span * index / segments);
+    xValues.push(...markedValues);
+    xValues.sort((a, b) => a - b);
+    const uniqueX = xValues.filter((value, index) => index === 0 || value !== xValues[index - 1]);
+    const points = uniqueX.map((x) => {
+      const components = calculateObjectiveComponents(x, inputs);
+      return { x, sensory: components.sensory, prior: components.prior, total: components.total };
+    });
+    const yValues = points.flatMap((point) => [point.sensory, point.prior, point.total]);
+    const yMin = Math.min(0, ...yValues);
+    const maximum = Math.max(...yValues);
+    const yMax = maximum > yMin ? maximum + 0.08 * (maximum - yMin) : yMin + 1;
+    return {
+      points,
+      bounds: { min, max, yMin, yMax },
+      maximumSpacing: span / segments,
+      markedValues: [...markedValues],
+      markers: {
+        priorMean: { x: inputs.muP, objective: objective(inputs.muP, inputs) },
+        observation: { x: inputs.y, objective: objective(inputs.y, inputs) },
+        target: { x: diagnostics.posteriorTarget, objective: diagnostics.minimumObjective },
+        current: { x: currentEstimate, objective: diagnostics.currentObjective },
+        next: { x: nextEstimate, objective: objective(nextEstimate, inputs) }
+      },
+      diagnostics
+    };
+  }
+
+  return Object.freeze({
+    UI_RANGES,
+    DEFAULT_INPUTS,
+    CONVERGENCE_TOLERANCE,
+    SAFETY_LIMIT,
+    MAX_BATCH_SIZE,
+    UINT64_MASK,
+    PCG32_MULTIPLIER,
+    DEFAULT_STREAM,
+    ABS_TOLERANCE,
+    REL_TOLERANCE,
+    isFiniteNumber,
+    parseNumericInput,
+    validateDirectControl,
+    validateInferenceValues,
+    validateInputs,
+    precisionFromSd,
+    calculatePrecisions,
+    calculatePosterior,
+    calculateObjectiveComponents,
+    objective,
+    objectiveDerivative,
+    objectiveCurvature,
+    objectiveMinimum,
+    objectiveGap,
+    calculateErrors,
+    calculateDynamicsDiagnostics,
+    oneStep,
+    convergenceResidual,
+    closedFormEstimate,
+    closedFormEstimateFrom,
+    closedFormObjectiveGap,
+    generateTrajectory,
+    calculatePlotBounds,
+    gaussianPdf,
+    parseSeed,
+    PCG32,
+    nextUint32,
+    uint32ToOpenUnit,
+    createNormalGenerator,
+    generateObservation,
+    calculateSamplingTheory,
+    summarizeSamples,
+    generateIndependentBatch,
+    generateGaussianCurve,
+    calculateHistogram,
+    generateDistributionRenderData,
+    generateErrorRenderData,
+    generateEstimateTrajectoryData,
+    generateObjectiveCurve
+  });
+});
+
+  </script>
+
+  <script>
+    (function initializeInterface() {
+      "use strict";
+      const M = window.PPModel;
+      const $ = (id) => document.getElementById(id);
+      const sharedKeys = ["muP", "sigmaP", "sigmaS", "alpha"];
+      const controlKeys = [...sharedKeys, "y", "xStar"];
+      const controls = Object.fromEntries(controlKeys.map((key) => [key, {
+        number: $(`${key}-number`), range: $(`${key}-range`), error: $(`${key}-error`)
+      }]));
+      const canvases = {
+        distribution: $("distribution-canvas"), error: $("error-canvas"),
+        movement: $("simple-movement-canvas"), convergence: $("convergence-canvas"),
+        batch: $("batch-canvas")
+      };
+      const state = {
+        interfaceMode: "simple",
+        simpleScopeOpen: false,
+        observationRoute: "direct",
+        dynamicsView: "estimate",
+        shared: { muP: 40, sigmaP: 10, sigmaS: 5, alpha: 0.25 },
+        direct: { y: 70, trajectory: [40], iteration: 0 },
+        simulation: {
+          xStar: 70, seed: null, generator: null, generated: null,
+          trajectory: [40], iteration: 0, batch: null, batchView: "observation", initialized: false
+        },
+        timer: null,
+        trajectoryText: "Initialized at prior mean."
+      };
+      let interfaceSwitching = false;
+
+      const tooltipDefinitions = [
+        { target: 'label[for="muP-number"]', label: "Help for starting expectation", simple: "The starting value before new evidence is considered. Changing it changes the updated estimate and restarts the numerical demonstration.", advanced: "Prior mean μp. It shifts the analytical posterior and resets both numerical trajectories; it does not consume a random draw." },
+        { target: 'label[for="y-number"]', label: "Help for new evidence", simple: "The observation combined with the starting expectation. Changing it updates the exact result and restarts only the direct-route trajectory.", advanced: "Direct observation y. It enters the likelihood and posterior directly; it does not affect the simulation generator." },
+        { target: 'label[for="sigmaP-number"]', label: "Help for prior uncertainty", simple: "How spread out the starting expectation is. Larger uncertainty gives it less influence on the updated estimate.", advanced: "Prior standard deviation σp; prior precision is 1/σp². Changing it recomputes the posterior and resets both trajectories without consuming randomness." },
+        { target: 'label[for="sigmaS-number"]', label: "Help for evidence uncertainty", simple: "How uncertain the evidence is. It changes the likelihood and updated result. In simulation it also sets the noise for the next generated observation, but it does not replace the current observation.", advanced: "Observation standard deviation σs sets likelihood precision 1/σs² and future simulated-observation noise. A retained observation y is re-used when σs changes; the active PRNG state is untouched." },
+        { target: 'label[for="alpha-number"]', label: "Help for iteration step", simple: "Controls only the optional numerical demonstration; it does not change the exact analytical result.", advanced: "Normalized iteration step α. It changes numerical convergence speed and resets trajectories, but not the posterior, generator, or batch draws." },
+        { target: 'label[for="xStar-number"]', label: "Help for simulated true value", simple: "Sets the true value used for the next simulated observation. It is not used to calculate the posterior and does not change the current observation.", advanced: "Generator truth x* controls future simulated observations and evaluation-only diagnostics. It is excluded from posterior inference and does not change the active PRNG state." },
+        { target: 'label[for="seed-input"]', label: "Help for seed", simple: "Chooses a repeatable sequence of simulated observations. Applying it explicitly resets the simulation.", advanced: "Unsigned 64-bit PCG seed. Applying it resets the normal stream to index zero and clears generated and batch results; editing it alone changes no state." },
+        { target: 'label[for="cadence-select"]', label: "Help for animation cadence", simple: "Changes only how quickly numerical steps are displayed.", advanced: "Wall-clock display cadence for Play. It does not change α, the recurrence, analytical values, or generator state." },
+        { target: 'label[for="batch-size"]', label: "Help for independent trial count", simple: "Chooses how many separate simulated examples to summarize.", advanced: "Number of independent one-observation analytical trials. Trials do not update or learn from one another and do not advance the active observation stream." },
+        { target: '#simple-summary article:nth-child(1) .metric-label', label: "Help for starting expectation output", simple: "The starting expectation currently used by the exact calculation.", advanced: "The current prior mean μp." },
+        { target: '#simple-summary article:nth-child(2) .metric-label', label: "Help for observation output", simple: "The observation currently passed into the exact calculation.", advanced: "The active observation y supplied to inference." },
+        { target: '#simple-summary article:nth-child(3) .metric-label', label: "Help for updated estimate", simple: "The exact weighted result from the starting expectation and observation. It is not an intermediate animation step.", advanced: "The analytical posterior mean μpost, retained at full JavaScript Number precision and formatted only for display." },
+        { target: '#simple-summary article:nth-child(4) .metric-label', label: "Help for updated uncertainty", simple: "The remaining uncertainty after combining the starting expectation and observation.", advanced: "The conditional posterior standard deviation σpost for this one observation." },
+        { target: '#primary-summary article:nth-child(1) .metric-label', label: "Help for posterior mean", simple: "The exact updated estimate.", advanced: "Analytical posterior mean μpost; the unique minimizer of the displayed quadratic objective." },
+        { target: '#primary-summary article:nth-child(2) .metric-label', label: "Help for posterior uncertainty", simple: "The uncertainty remaining after the update.", advanced: "Conditional posterior SD σpost. It is distinct from across-trial variability of posterior means." },
+        { target: '#primary-summary article:nth-child(3) .metric-label', label: "Help for current numerical estimate", simple: "The current point in the optional numerical demonstration.", advanced: "Current trajectory estimate μk. It approaches but does not replace the exact posterior mean." },
+        { target: '#primary-summary article:nth-child(4) .metric-label', label: "Help for convergence error", simple: "How far the numerical demonstration remains from its exact target.", advanced: "Dimensionless convergence residual rk. Numerical convergence is declared only below the frozen tolerance." },
+        { target: '#generator-strip article:nth-child(1) .metric-label', label: "Help for generated-observation true value", simple: "The saved simulated true value used to create the current observation.", advanced: "Generation-time x* provenance for the retained observation; it is evaluation-only and excluded from posterior inference." },
+        { target: '#generator-strip article:nth-child(2) .metric-label', label: "Help for generated observation", simple: "The retained simulated observation currently passed into the exact inference calculation.", advanced: "Generated y = x* + σs z at the saved draw index. It remains active until explicit regeneration or simulation reset." },
+        { target: '#generator-strip article:nth-child(3) .metric-label', label: "Help for realized observation error", simple: "The simulated noise that was added when this observation was created.", advanced: "Saved generation error εi and standardized normal draw zi for the retained observation." },
+        { target: '#generator-strip article:nth-child(4) .metric-label', label: "Help for simulation estimation error", simple: "A simulation-only comparison with the saved true value.", advanced: "Posterior mean minus the saved generation-time x*. This evaluation diagnostic does not feed back into inference." }
+      ];
+      let openTooltip = null;
+
+      function positionTooltip(record) {
+        const margin = 8;
+        const buttonRect = record.button.getBoundingClientRect();
+        const bubbleRect = record.bubble.getBoundingClientRect();
+        const left = Math.min(Math.max(margin, buttonRect.left + buttonRect.width / 2 - bubbleRect.width / 2), Math.max(margin, innerWidth - bubbleRect.width - margin));
+        let top = buttonRect.bottom + 8;
+        if (top + bubbleRect.height > innerHeight - margin) top = Math.max(margin, buttonRect.top - bubbleRect.height - 8);
+        record.bubble.style.left = `${left}px`;
+        record.bubble.style.top = `${top}px`;
+      }
+      function hideTooltip(record) {
+        if (!record) return;
+        record.bubble.hidden = true;
+        record.button.setAttribute("aria-expanded", "false");
+        if (openTooltip === record) openTooltip = null;
+      }
+      function closeTooltip(record) {
+        if (!record) return;
+        record.clickPinned = false;
+        record.dismissed = true;
+        hideTooltip(record);
+      }
+      function showTooltip(record) {
+        if (openTooltip && openTooltip !== record) {
+          openTooltip.hovered = false;
+          openTooltip.focused = false;
+          openTooltip.clickPinned = false;
+          openTooltip.dismissed = false;
+          hideTooltip(openTooltip);
+        }
+        record.bubble.hidden = false;
+        record.button.setAttribute("aria-expanded", "true");
+        openTooltip = record;
+        positionTooltip(record);
+      }
+      function syncTooltip(record) {
+        if (record.dismissed || (!record.hovered && !record.focused && !record.clickPinned)) hideTooltip(record);
+        else showTooltip(record);
+      }
+      function installTooltips() {
+        tooltipDefinitions.forEach((definition, index) => {
+          const target = document.querySelector(definition.target);
+          if (!target) return;
+          const group = document.createElement("span");
+          group.className = target.matches("label") ? "control-label-group" : "output-label-group";
+          target.before(group);
+          group.append(target);
+          const wrap = document.createElement("span");
+          wrap.className = "tooltip-wrap";
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "tooltip-button";
+          button.textContent = "?";
+          button.setAttribute("aria-label", definition.label);
+          button.setAttribute("aria-expanded", "false");
+          const bubble = document.createElement("span");
+          bubble.className = "tooltip-bubble";
+          bubble.id = `phase5-tooltip-${index + 1}`;
+          bubble.setAttribute("role", "tooltip");
+          bubble.hidden = true;
+          const simple = document.createElement("span");
+          simple.className = "simple-copy";
+          simple.textContent = definition.simple;
+          const advanced = document.createElement("span");
+          advanced.className = "advanced-copy";
+          advanced.textContent = definition.advanced;
+          bubble.append(simple, advanced);
+          button.setAttribute("aria-describedby", bubble.id);
+          wrap.append(button, bubble);
+          group.append(wrap);
+          const record = { wrap, button, bubble, hovered: false, focused: false, clickPinned: false, dismissed: false };
+          wrap.addEventListener("mouseenter", () => {
+            record.hovered = true;
+            record.dismissed = false;
+            syncTooltip(record);
+          });
+          wrap.addEventListener("mouseleave", () => {
+            record.hovered = false;
+            syncTooltip(record);
+          });
+          wrap.addEventListener("focusin", () => {
+            record.focused = true;
+            record.dismissed = false;
+            syncTooltip(record);
+          });
+          wrap.addEventListener("focusout", (event) => {
+            if (!(event.relatedTarget instanceof Node) || !wrap.contains(event.relatedTarget)) {
+              record.focused = false;
+              syncTooltip(record);
+            }
+          });
+          button.addEventListener("click", () => {
+            if (record.clickPinned) closeTooltip(record);
+            else {
+              record.dismissed = false;
+              showTooltip(record);
+              record.clickPinned = true;
+            }
+          });
+        });
+        document.addEventListener("pointerdown", (event) => {
+          if (openTooltip && !openTooltip.wrap.contains(event.target)) closeTooltip(openTooltip);
+        });
+        document.addEventListener("keydown", (event) => {
+          if (event.key === "Escape" && openTooltip) {
+            const record = openTooltip;
+            record.button.focus({ preventScroll: true });
+            closeTooltip(record);
+            event.preventDefault();
+          }
+        });
+      }
+      installTooltips();
+
+      document.addEventListener("focusin", (event) => {
+        const target = event.target;
+        if (!(target instanceof HTMLElement)) return;
+        const rect = target.getBoundingClientRect();
+        const footer = $("site-footer");
+        const footerTop = getComputedStyle(footer).position === "fixed"
+          ? footer.getBoundingClientRect().top - 8
+          : window.innerHeight - 8;
+        if (rect.top < 8 || rect.bottom > footerTop) {
+          target.scrollIntoView({ block: "center", inline: "nearest" });
+        }
+      });
+
+      function format(value, digits = 3) { return Number(value).toFixed(digits); }
+      function significant(value, digits = 6) {
+        if (value === 0) return "0";
+        const absolute = Math.abs(value);
+        if (absolute < 1e-3 || absolute >= 1e5) return value.toExponential(digits - 1).replace("e-", "e−");
+        return value.toFixed(Math.max(0, digits - Math.floor(Math.log10(absolute)) - 1));
+      }
+      function signed(value, digits = 3) { return `${value > 0 ? "+" : value < 0 ? "−" : ""}${Math.abs(value).toFixed(digits)}`; }
+      function residualText(value) { return value < 1e-3 ? value.toExponential(3).replace("e-", "e−") : value.toFixed(4); }
+      function setText(id, value) { $(id).textContent = value; }
+      function announce(message) { $("status-message").textContent = message; }
+      function activeRouteState() { return state.observationRoute === "direct" ? state.direct : state.simulation; }
+      function activeInputs() {
+        const y = state.observationRoute === "direct" ? state.direct.y : state.simulation.generated?.y;
+        if (!Number.isFinite(y)) return null;
+        return { ...state.shared, y };
+      }
+      function activeGenerationXStar() {
+        return state.simulation.generated?.xStar ?? state.simulation.xStar;
+      }
+      function pausePlayback() {
+        const wasPlaying = state.timer !== null;
+        if (wasPlaying) { clearInterval(state.timer); state.timer = null; }
+        return wasPlaying;
+      }
+      function applyInterfaceVisibility() {
+        document.body.dataset.interfaceMode = state.interfaceMode;
+        for (const element of document.querySelectorAll("[data-interface]")) {
+          element.hidden = element.dataset.interface !== state.interfaceMode;
+        }
+        $("interface-mode-simple").checked = state.interfaceMode === "simple";
+        $("interface-mode-advanced").checked = state.interfaceMode === "advanced";
+        $("mode-direct").setAttribute("aria-label", state.interfaceMode === "simple" ? "Enter an observation" : "Choose observation directly");
+        $("mode-simulation").setAttribute("aria-label", state.interfaceMode === "simple" ? "Generate a simulated observation" : "Generate observation from a true state");
+        const scopeDetails = $("model-scope-details");
+        scopeDetails.open = state.interfaceMode === "advanced" ? true : state.simpleScopeOpen;
+      }
+      function selectInterfaceMode(interfaceMode) {
+        if (interfaceMode === state.interfaceMode) return;
+        const activeElement = document.activeElement;
+        const scopeDetails = $("model-scope-details");
+        const focusInCollapsingDisclosure = interfaceMode === "simple"
+          && !state.simpleScopeOpen
+          && activeElement instanceof HTMLElement
+          && scopeDetails.contains(activeElement)
+          && activeElement !== scopeDetails.querySelector("summary");
+        const focusWillBeHidden = interfaceMode === "simple"
+          && activeElement instanceof HTMLElement
+          && (Boolean(activeElement.closest('[data-interface="advanced"]')) || focusInCollapsingDisclosure);
+        if (state.interfaceMode === "simple") state.simpleScopeOpen = scopeDetails.open;
+        const playbackPaused = interfaceMode === "simple" && pausePlayback();
+        interfaceSwitching = true;
+        state.interfaceMode = interfaceMode;
+        render();
+        if (focusWillBeHidden) $("interface-mode-simple").focus();
+        queueMicrotask(() => { interfaceSwitching = false; });
+        const messages = [`${interfaceMode === "simple" ? "Simple" : "Advanced"} interface selected.`];
+        if (playbackPaused) messages.push("Numerical playback was paused because its controls are hidden; the trajectory is unchanged.");
+        if (focusWillBeHidden) messages.push("Focus moved to the Interface mode control because the previous control is hidden.");
+        announce(messages.join(" "));
+      }
+      function resetTrajectory(target, message) {
+        target.trajectory = [state.shared.muP];
+        target.iteration = 0;
+        state.trajectoryText = message || "Trajectory reset to the prior mean.";
+        $("safety-warning").textContent = "";
+      }
+      function resetBothTrajectories(message) {
+        pausePlayback();
+        resetTrajectory(state.direct, message);
+        resetTrajectory(state.simulation, message);
+      }
+
+      for (const interfaceControl of [$("interface-mode-simple"), $("interface-mode-advanced")]) {
+        interfaceControl.addEventListener("pointerdown", () => {
+          interfaceSwitching = true;
+          setTimeout(() => { interfaceSwitching = false; }, 0);
+        });
+      }
+      $("interface-mode-simple").addEventListener("change", (event) => { if (event.target.checked) selectInterfaceMode("simple"); });
+      $("interface-mode-advanced").addEventListener("change", (event) => { if (event.target.checked) selectInterfaceMode("advanced"); });
+      $("model-scope-details").addEventListener("toggle", () => {
+        if (state.interfaceMode === "simple") state.simpleScopeOpen = $("model-scope-details").open;
+      });
+
+      function recomputeBatchInference() {
+        const previous = state.simulation.batch;
+        if (!previous || state.simulation.seed === null) return;
+        const started = performance.now();
+        const result = M.generateIndependentBatch(
+          { ...state.shared, xStar: state.simulation.xStar },
+          state.simulation.seed,
+          previous.n
+        );
+        result.elapsedMs = performance.now() - started;
+        state.simulation.batch = result;
+      }
+
+      function autoSeed() {
+        try {
+          if (!globalThis.crypto || typeof globalThis.crypto.getRandomValues !== "function") throw new Error("unavailable");
+          const words = new Uint32Array(2);
+          globalThis.crypto.getRandomValues(words);
+          const seed = (BigInt(words[0]) << 32n) | BigInt(words[1]);
+          applySeedValue(seed, false);
+          return true;
+        } catch (error) {
+          state.simulation.seed = null;
+          state.simulation.generator = null;
+          $("seed-input").value = "";
+          $("seed-error").textContent = "Automatic seeding is unavailable. Enter a seed manually and choose Apply seed.";
+          $("seed-input").setAttribute("aria-invalid", "true");
+          return false;
+        }
+      }
+
+      function applySeedValue(seed, shouldAnnounce = true) {
+        const parsed = M.parseSeed(seed);
+        if (!parsed.ok) return false;
+        pausePlayback();
+        state.simulation.seed = parsed.value;
+        state.simulation.generator = M.createNormalGenerator(parsed.value);
+        state.simulation.generated = null;
+        state.simulation.batch = null;
+        resetTrajectory(state.simulation, "Simulation trajectory cleared until an observation is generated.");
+        $("seed-input").value = parsed.canonical;
+        $("seed-input").setAttribute("aria-invalid", "false");
+        $("seed-error").textContent = "";
+        if (shouldAnnounce) announce(`Seed ${parsed.canonical} applied. The normal draw sequence reset to index zero.`);
+        render();
+        return true;
+      }
+
+      function selectObservationRoute(route) {
+        if (route === state.observationRoute) return;
+        pausePlayback();
+        state.observationRoute = route;
+        if (route === "simulation" && !state.simulation.initialized) {
+          state.simulation.initialized = true;
+          autoSeed();
+        }
+        state.trajectoryText = route === "direct" ? "Direct-route trajectory restored at its saved state." : "Simulation-route trajectory restored at its saved state.";
+        announce(route === "direct" ? "Enter-an-observation route selected." : "Simulated-observation route selected. Generate an observation to run inference.");
+        render();
+      }
+
+      $("mode-direct").addEventListener("change", (event) => { if (event.target.checked) selectObservationRoute("direct"); });
+      $("mode-simulation").addEventListener("change", (event) => { if (event.target.checked) selectObservationRoute("simulation"); });
+      for (const radio of [$("dynamics-view-estimate"), $("dynamics-view-objective")]) {
+        radio.addEventListener("change", (event) => {
+          if (!event.target.checked) return;
+          state.dynamicsView = event.target.value;
+          render();
+        });
+      }
+
+      function showControlError(key, message) {
+        controls[key].error.textContent = message;
+        controls[key].number.setAttribute("aria-invalid", message ? "true" : "false");
+      }
+      function applyControl(key, raw, source) {
+        const parsed = M.parseNumericInput(raw);
+        if (!parsed.ok) {
+          pausePlayback();
+          showControlError(key, parsed.error);
+          announce(`${controls[key].number.labels?.[0]?.textContent || key} input error. The last valid value is unchanged.`);
+          render();
+          return;
+        }
+        const valid = M.validateDirectControl(key, parsed.value);
+        if (!valid.ok) {
+          pausePlayback();
+          showControlError(key, valid.error);
+          announce(`${controls[key].number.labels?.[0]?.textContent || key} input error. The last valid value is unchanged.`);
+          render();
+          return;
+        }
+        showControlError(key, "");
+        const holder = sharedKeys.includes(key) ? state.shared : key === "y" ? state.direct : state.simulation;
+        const changed = holder[key] !== parsed.value;
+        holder[key] = parsed.value;
+        if (source === "range") controls[key].number.value = key === "alpha" ? parsed.value.toFixed(2) : parsed.value.toFixed(1);
+        else controls[key].range.value = String(parsed.value);
+        if (!changed) return;
+        pausePlayback();
+        if (key === "muP" || key === "sigmaP") {
+          resetBothTrajectories("Inference parameter changed; trajectories reset to the prior mean.");
+          recomputeBatchInference();
+        } else if (key === "sigmaS") {
+          resetBothTrajectories("Observation uncertainty changed; trajectories reset while the retained observation and generator state remain unchanged.");
+        } else if (key === "alpha") {
+          resetBothTrajectories("Iteration step changed; trajectories reset without changing analytical or generator state.");
+        } else if (key === "y") resetTrajectory(state.direct, "Direct observation changed; trajectory reset.");
+        announce(`${controls[key].number.labels?.[0]?.textContent || key} changed. No stochastic draw was consumed.`);
+        render();
+      }
+
+      for (const key of controlKeys) {
+        controls[key].range.addEventListener("input", (event) => applyControl(key, event.target.value, "range"));
+        controls[key].number.addEventListener("input", (event) => applyControl(key, event.target.value, "number"));
+        controls[key].number.addEventListener("blur", (event) => {
+          if (interfaceSwitching || (event.relatedTarget instanceof Element && event.relatedTarget.closest(".interface-selector"))) return;
+          if (controls[key].number.getAttribute("aria-invalid") !== "true") return;
+          const holder = sharedKeys.includes(key) ? state.shared : key === "y" ? state.direct : state.simulation;
+          controls[key].number.value = key === "alpha" ? holder[key].toFixed(2) : holder[key].toFixed(1);
+          showControlError(key, "");
+          announce("Invalid entry rejected; the last valid value has been restored.");
+          render();
+        });
+      }
+
+      $("apply-seed-button").addEventListener("click", () => {
+        const parsed = M.parseSeed($("seed-input").value);
+        if (!parsed.ok) {
+          $("seed-error").textContent = parsed.error;
+          $("seed-input").setAttribute("aria-invalid", "true");
+          announce("Seed input error. The current sequence is unchanged.");
+          return;
+        }
+        applySeedValue(parsed.value);
+      });
+      $("seed-input").addEventListener("input", () => {
+        $("seed-error").textContent = "";
+        $("seed-input").setAttribute("aria-invalid", "false");
+      });
+      $("reset-sequence-button").addEventListener("click", () => {
+        if (state.simulation.seed === null) {
+          announce("Enter and apply a valid seed before resetting the sequence.");
+          return;
+        }
+        applySeedValue(state.simulation.seed, false);
+        announce(`Seed ${state.simulation.seed.toString()} sequence reset to normal draw index zero; generated and batch results cleared.`);
+      });
+      $("generate-button").addEventListener("click", () => {
+        if (!state.simulation.generator) {
+          announce("Enter and apply a valid seed before generating an observation.");
+          return;
+        }
+        pausePlayback();
+        const draw = state.simulation.generator.next();
+        const generated = M.generateObservation(state.simulation.xStar, state.shared.sigmaS, draw.z);
+        state.simulation.generated = { ...generated, index: draw.index, xStar: state.simulation.xStar, sigmaS: state.shared.sigmaS };
+        resetTrajectory(state.simulation, "Generated observation selected; numerical trajectory reset to prior mean.");
+        announce(`Observation generated at normal draw index ${draw.index}: y = ${format(generated.y)} U.`);
+        render();
+      });
+
+      function doStep(options) {
+        const config = options || {};
+        const inputs = activeInputs();
+        if (!inputs) return false;
+        const target = activeRouteState();
+        if (target.iteration >= M.SAFETY_LIMIT) {
+          pausePlayback();
+          $("safety-warning").textContent = "The 10,000-step safety limit was reached; convergence is not claimed.";
+          if (!config.silent) announce("Numerical run stopped at the safety limit.");
+          render();
+          return false;
+        }
+        const current = target.trajectory.at(-1);
+        target.trajectory.push(M.oneStep(current, inputs).nextEstimate);
+        target.iteration += 1;
+        const residual = M.convergenceResidual(target.trajectory.at(-1), inputs);
+        state.trajectoryText = `Completed numerical iteration ${target.iteration}.`;
+        if (residual < M.CONVERGENCE_TOLERANCE && state.timer !== null) {
+          pausePlayback();
+          announce(`Numerical playback converged at iteration ${target.iteration}.`);
+        }
+        if (!config.deferRender) render();
+        return true;
+      }
+
+      $("reset-button").addEventListener("click", () => { pausePlayback(); resetTrajectory(activeRouteState()); announce("Numerical trajectory reset to iteration zero."); render(); });
+      $("step-button").addEventListener("click", () => { pausePlayback(); if (doStep({ silent: true })) announce(`Completed numerical iteration ${activeRouteState().iteration}.`); });
+      $("pause-button").addEventListener("click", () => { pausePlayback(); state.trajectoryText = "Playback paused; numerical state preserved."; announce("Numerical playback paused."); render(); });
+      $("play-button").addEventListener("click", () => {
+        const inputs = activeInputs();
+        if (!inputs) return;
+        const target = activeRouteState();
+        const current = target.trajectory.at(-1);
+        if (M.convergenceResidual(current, inputs) < M.CONVERGENCE_TOLERANCE) { announce("The current numerical trajectory is already converged."); return; }
+        pausePlayback();
+        state.trajectoryText = "Playback running as discrete numerical updates.";
+        state.timer = setInterval(() => doStep({ silent: true }), Number($("cadence-select").value));
+        announce("Numerical playback started.");
+        render();
+      });
+      $("cadence-select").addEventListener("change", () => {
+        const wasPlaying = state.timer !== null;
+        if (wasPlaying) {
+          pausePlayback();
+          state.timer = setInterval(() => doStep({ silent: true }), Number($("cadence-select").value));
+        }
+        announce("Animation cadence changed; the numerical state is unchanged.");
+        render();
+      });
+      $("converge-button").addEventListener("click", () => {
+        const inputs = activeInputs();
+        if (!inputs) return;
+        pausePlayback();
+        const target = activeRouteState();
+        while (M.convergenceResidual(target.trajectory.at(-1), inputs) >= M.CONVERGENCE_TOLERANCE && target.iteration < M.SAFETY_LIMIT) {
+          if (!doStep({ deferRender: true, silent: true })) break;
+        }
+        const converged = M.convergenceResidual(target.trajectory.at(-1), inputs) < M.CONVERGENCE_TOLERANCE;
+        state.trajectoryText = converged ? `Numerically converged at iteration ${target.iteration}.` : "Stopped at the safety limit.";
+        announce(converged ? `Numerical run converged at iteration ${target.iteration}.` : "Numerical run stopped at the safety limit.");
+        render();
+      });
+
+      $("run-batch-button").addEventListener("click", () => {
+        if (state.simulation.seed === null) { announce("Enter and apply a valid seed before running independent trials."); return; }
+        const n = Number($("batch-size").value);
+        const started = performance.now();
+        try {
+          const result = M.generateIndependentBatch({ ...state.shared, xStar: state.simulation.xStar }, state.simulation.seed, n);
+          result.elapsedMs = performance.now() - started;
+          state.simulation.batch = result;
+          announce(`Independent-trial batch complete: n = ${n.toLocaleString("en-US")}.`);
+          render();
+        } catch (error) {
+          console.error("Batch generation failed", error);
+          announce("The batch could not be completed. The last valid batch result is unchanged.");
+        }
+      });
+      for (const radio of [$("batch-view-observations"), $("batch-view-posterior")]) {
+        radio.addEventListener("change", (event) => {
+          if (!event.target.checked) return;
+          state.simulation.batchView = event.target.value;
+          renderBatch();
+        });
+      }
+
+      function prepareCanvas(canvas) {
+        const rect = canvas.getBoundingClientRect();
+        const dpr = Math.max(1, devicePixelRatio || 1);
+        const width = Math.max(1, rect.width);
+        const height = Math.max(1, rect.height);
+        const pixelWidth = Math.round(width * dpr);
+        const pixelHeight = Math.round(height * dpr);
+        if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) { canvas.width = pixelWidth; canvas.height = pixelHeight; }
+        const ctx = canvas.getContext("2d");
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, width, height);
+        return { ctx, width, height };
+      }
+      function color(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+      function axes(ctx, width, height, bounds, yMax, xLabel, yLabel) {
+        const margin = { left: 45, right: 14, top: 15, bottom: 36 };
+        const plotW = width - margin.left - margin.right;
+        const plotH = height - margin.top - margin.bottom;
+        const xToPx = (x) => margin.left + (x - bounds.min) / (bounds.max - bounds.min) * plotW;
+        const yToPx = (y) => margin.top + (yMax - y) / yMax * plotH;
+        ctx.strokeStyle = "#71838a"; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(margin.left, margin.top); ctx.lineTo(margin.left, height - margin.bottom); ctx.lineTo(width - margin.right, height - margin.bottom); ctx.stroke();
+        ctx.fillStyle = color("--muted"); ctx.font = "12px Avenir Next, sans-serif"; ctx.textAlign = "center";
+        for (let i = 0; i <= 4; i += 1) {
+          const value = bounds.min + (bounds.max - bounds.min) * i / 4;
+          const x = xToPx(value);
+          ctx.strokeStyle = "#e1e5e2"; ctx.beginPath(); ctx.moveTo(x, margin.top); ctx.lineTo(x, height - margin.bottom); ctx.stroke();
+          ctx.fillStyle = color("--muted"); ctx.fillText(significant(value, 4), x, height - 18);
+        }
+        ctx.fillText(xLabel, margin.left + plotW / 2, height - 3);
+        ctx.save(); ctx.translate(13, margin.top + plotH / 2); ctx.rotate(-Math.PI / 2); ctx.fillText(yLabel, 0, 0); ctx.restore();
+        return { xToPx, yToPx, margin, plotW, plotH };
+      }
+
+      function drawDistribution(data) {
+        const { ctx, width, height } = prepareCanvas(canvases.distribution);
+        const map = axes(ctx, width, height, data.bounds, data.bounds.yMax, "latent state x (U)", "density");
+        const curves = [
+          { data: data.curves.prior, stroke: color("--blue"), dash: [] },
+          { data: data.curves.likelihood, stroke: color("--coral"), dash: [7, 4] },
+          { data: data.curves.posterior, stroke: color("--teal"), dash: [] }
+        ];
+        for (const curve of curves) {
+          ctx.strokeStyle = curve.stroke; ctx.lineWidth = 2.5; ctx.setLineDash(curve.dash); ctx.beginPath();
+          curve.data.points.forEach((point, index) => { const x = map.xToPx(point.x); const y = map.yToPx(point.density); if (index === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
+          ctx.stroke(); ctx.setLineDash([]);
+        }
+        if (state.observationRoute === "simulation" && Number.isFinite(activeGenerationXStar())) {
+          const x = map.xToPx(activeGenerationXStar());
+          ctx.fillStyle = color("--gold"); ctx.font = "bold 13px Avenir Next, sans-serif"; ctx.textAlign = "center";
+          ctx.fillText("◆ x*", x, 16);
+        }
+      }
+
+      function drawSimpleMovement(inputs, posterior, bounds) {
+        const { ctx, width, height } = prepareCanvas(canvases.movement);
+        const left = 38;
+        const right = 18;
+        const axisY = height * .56;
+        const usable = Math.max(1, width - left - right);
+        const xToPx = (value) => left + (value - bounds.min) / (bounds.max - bounds.min) * usable;
+        const priorX = xToPx(inputs.muP);
+        const observationX = xToPx(inputs.y);
+        const posteriorX = xToPx(posterior.muPost);
+        ctx.strokeStyle = "#829399";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(left, axisY);
+        ctx.lineTo(width - right, axisY);
+        ctx.stroke();
+        const direction = posteriorX >= priorX ? 1 : -1;
+        ctx.strokeStyle = color("--gold");
+        ctx.fillStyle = color("--gold");
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(priorX, axisY - 28);
+        ctx.lineTo(posteriorX, axisY - 28);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(posteriorX, axisY - 28);
+        ctx.lineTo(posteriorX - 8 * direction, axisY - 33);
+        ctx.lineTo(posteriorX - 8 * direction, axisY - 23);
+        ctx.closePath();
+        ctx.fill();
+        ctx.font = "12px Avenir Next, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("exact analytical update", (priorX + posteriorX) / 2, axisY - 39);
+        ctx.fillStyle = color("--blue");
+        ctx.beginPath();
+        ctx.arc(priorX, axisY, 6, 0, 2 * Math.PI);
+        ctx.fill();
+        ctx.fillText("starting expectation", priorX, axisY + 27);
+        ctx.strokeStyle = color("--coral");
+        ctx.setLineDash([5, 3]);
+        ctx.beginPath();
+        ctx.moveTo(observationX, axisY - 16);
+        ctx.lineTo(observationX, axisY + 16);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = color("--coral");
+        ctx.fillText("observation", observationX, axisY + 45);
+        ctx.fillStyle = color("--teal");
+        ctx.beginPath();
+        ctx.moveTo(posteriorX, axisY - 8);
+        ctx.lineTo(posteriorX + 8, axisY);
+        ctx.lineTo(posteriorX, axisY + 8);
+        ctx.lineTo(posteriorX - 8, axisY);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillText("updated estimate", posteriorX, axisY - 13);
+      }
+
+      function drawError(data) {
+        const { ctx, width, height } = prepareCanvas(canvases.error);
+        const target = activeRouteState();
+        const left = 38, right = 15, axisY = height * .55, usable = width - left - right;
+        const xToPx = (value) => left + (value - data.bounds.min) / (data.bounds.max - data.bounds.min) * usable;
+        ctx.strokeStyle = "#829399"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(left, axisY); ctx.lineTo(width - right, axisY); ctx.stroke();
+        function marker(value, label, stroke, offset) {
+          const x = xToPx(value); ctx.strokeStyle = stroke; ctx.fillStyle = stroke; ctx.beginPath(); ctx.moveTo(x, axisY - 14); ctx.lineTo(x, axisY + 14); ctx.stroke(); ctx.font = "bold 11px Avenir Next, sans-serif"; ctx.textAlign = "center"; ctx.fillText(label, x, axisY + offset);
+        }
+        function arrow(from, to, y, stroke, label) {
+          const x1 = xToPx(from), x2 = xToPx(to), direction = x2 >= x1 ? 1 : -1;
+          ctx.strokeStyle = stroke; ctx.fillStyle = stroke; ctx.beginPath(); ctx.moveTo(x1, y); ctx.lineTo(x2, y); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x2, y); ctx.lineTo(x2 - 6 * direction, y - 4); ctx.lineTo(x2 - 6 * direction, y + 4); ctx.fill(); ctx.font = "11px Avenir Next, sans-serif"; ctx.textAlign = "center"; ctx.fillText(label, (x1 + x2) / 2, y - 7);
+        }
+        arrow(data.currentEstimate, data.observation, axisY - 37, color("--coral"), "sensory error");
+        arrow(data.currentEstimate, data.priorMean, axisY + 38, color("--blue"), "prior error");
+        marker(data.priorMean, "μp", color("--blue"), 27); marker(data.observation, "y", color("--coral"), -20); marker(data.currentEstimate, `m${target.iteration}`, color("--violet"), 12); marker(data.nextEstimate, `m${target.iteration + 1}`, color("--gold"), -6);
+        if (state.observationRoute === "simulation") marker(activeGenerationXStar(), "◆ x* eval", color("--gold"), 42);
+      }
+
+      function drawEstimateDynamics(data) {
+        const { ctx, width, height } = prepareCanvas(canvases.convergence);
+        const margin = { left: 45, right: 14, top: 15, bottom: 36 };
+        const plotW = width - margin.left - margin.right, plotH = height - margin.top - margin.bottom;
+        const xToPx = (x) => margin.left + (x - data.bounds.xMin) / (data.bounds.xMax - data.bounds.xMin) * plotW;
+        const yToPx = (y) => margin.top + (data.bounds.yMax - y) / (data.bounds.yMax - data.bounds.yMin) * plotH;
+        ctx.strokeStyle = "#71838a"; ctx.beginPath(); ctx.moveTo(margin.left, margin.top); ctx.lineTo(margin.left, height - margin.bottom); ctx.lineTo(width - margin.right, height - margin.bottom); ctx.stroke();
+        ctx.fillStyle = color("--muted"); ctx.font = "12px Avenir Next, sans-serif"; ctx.textAlign = "center"; ctx.fillText("numerical iteration k", margin.left + plotW / 2, height - 4);
+        ctx.strokeStyle = color("--teal"); ctx.setLineDash([7,4]); ctx.beginPath(); ctx.moveTo(xToPx(data.bounds.xMin), yToPx(data.target)); ctx.lineTo(xToPx(data.bounds.xMax), yToPx(data.target)); ctx.stroke(); ctx.setLineDash([]);
+        ctx.strokeStyle = color("--violet"); ctx.fillStyle = color("--violet"); ctx.lineWidth = 2.5; ctx.beginPath(); data.points.forEach((point, index) => { if (index === 0) ctx.moveTo(xToPx(point.iteration), yToPx(point.estimate)); else ctx.lineTo(xToPx(point.iteration), yToPx(point.estimate)); }); ctx.stroke();
+        data.points.forEach((point, index) => { if (data.points.length > 80 && index !== data.points.length - 1 && index % Math.ceil(data.points.length / 40) !== 0) return; ctx.beginPath(); ctx.arc(xToPx(point.iteration), yToPx(point.estimate), 3, 0, 2 * Math.PI); ctx.fill(); });
+      }
+
+      function drawObjectiveDynamics(data) {
+        const { ctx, width, height } = prepareCanvas(canvases.convergence);
+        const map = axes(ctx, width, height, data.bounds, data.bounds.yMax, "candidate estimate μ (U)", "objective");
+        for (const curve of [
+          { key: "total", stroke: color("--violet"), dash: [], width: 2.8 },
+          { key: "sensory", stroke: color("--coral"), dash: [8, 4], width: 2.1 },
+          { key: "prior", stroke: color("--blue"), dash: [2, 4], width: 2.1 }
+        ]) {
+          ctx.strokeStyle = curve.stroke; ctx.lineWidth = curve.width; ctx.setLineDash(curve.dash); ctx.beginPath();
+          data.points.forEach((point, index) => { const x = map.xToPx(point.x), y = map.yToPx(point[curve.key]); if (index === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
+          ctx.stroke(); ctx.setLineDash([]);
+        }
+        const current = data.markers.current, next = data.markers.next, target = data.markers.target;
+        const currentX = map.xToPx(current.x), currentY = map.yToPx(current.objective), nextX = map.xToPx(next.x), nextY = map.yToPx(next.objective);
+        ctx.strokeStyle = color("--gold"); ctx.fillStyle = color("--gold"); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(currentX, currentY); ctx.lineTo(nextX, nextY); ctx.stroke();
+        const direction = nextX >= currentX ? 1 : -1; ctx.beginPath(); ctx.moveTo(nextX, nextY); ctx.lineTo(nextX - 7 * direction, nextY - 4); ctx.lineTo(nextX - 7 * direction, nextY + 4); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = color("--violet"); ctx.beginPath(); ctx.arc(currentX, currentY, 4.5, 0, 2 * Math.PI); ctx.fill();
+        ctx.strokeStyle = color("--gold"); ctx.lineWidth = 2.5; ctx.strokeRect(nextX - 4.5, nextY - 4.5, 9, 9);
+        const targetX = map.xToPx(target.x), targetY = map.yToPx(target.objective); ctx.fillStyle = color("--teal"); ctx.beginPath(); ctx.moveTo(targetX, targetY - 6); ctx.lineTo(targetX + 6, targetY); ctx.lineTo(targetX, targetY + 6); ctx.lineTo(targetX - 6, targetY); ctx.closePath(); ctx.fill();
+      }
+
+      function drawBatchHistogram(histogram) {
+        const { ctx, width, height } = prepareCanvas(canvases.batch);
+        const maximum = Math.max(...histogram.bins.flatMap((bin) => [bin.density, bin.theoreticalDensity])) * 1.15;
+        const bounds = { min: histogram.min, max: histogram.max };
+        const map = axes(ctx, width, height, bounds, maximum, "value (U)", "density");
+        const patternCanvas = document.createElement("canvas"); patternCanvas.width = 8; patternCanvas.height = 8;
+        const pctx = patternCanvas.getContext("2d"); pctx.fillStyle = "#f2d5cc"; pctx.fillRect(0,0,8,8); pctx.strokeStyle = color("--coral"); pctx.beginPath(); pctx.moveTo(-2,8); pctx.lineTo(8,-2); pctx.moveTo(2,10); pctx.lineTo(10,2); pctx.stroke();
+        ctx.fillStyle = ctx.createPattern(patternCanvas, "repeat"); ctx.strokeStyle = color("--coral");
+        for (const bin of histogram.bins) {
+          const x = map.xToPx(bin.start), x2 = map.xToPx(bin.end), y = map.yToPx(bin.density), base = map.yToPx(0);
+          ctx.fillRect(x, y, Math.max(1, x2 - x), base - y); ctx.strokeRect(x, y, Math.max(1, x2 - x), base - y);
+        }
+        ctx.strokeStyle = color("--blue"); ctx.lineWidth = 2.5; ctx.setLineDash([7,4]); ctx.beginPath();
+        const curve = M.generateGaussianCurve(histogram.theory.mean, histogram.theory.sd, bounds);
+        curve.points.forEach((point, index) => { if (index === 0) ctx.moveTo(map.xToPx(point.x), map.yToPx(point.density)); else ctx.lineTo(map.xToPx(point.x), map.yToPx(point.density)); });
+        ctx.stroke(); ctx.setLineDash([]);
+      }
+
+      function renderBatch() {
+        const batch = state.simulation.batch;
+        $("batch-results").hidden = !batch;
+        if (!batch) { setText("batch-meta", "No batch generated yet."); return; }
+        const isObservation = state.simulation.batchView === "observation";
+        const values = isObservation ? batch.observations : batch.posteriorMeans;
+        const theory = isObservation ? batch.theory.observation : batch.theory.posteriorMean;
+        const empirical = isObservation ? batch.summaries.observation : batch.summaries.posteriorMean;
+        const heading = isObservation ? "Observation sampling distribution" : "Sampling distribution of one-observation posterior means";
+        const histogram = M.calculateHistogram(values, theory);
+        setText("batch-view-heading", heading);
+        setText("batch-meta", `n = ${batch.n.toLocaleString("en-US")} · seed ${batch.seed} · index range ${batch.indexRange.start}…${batch.indexRange.end} · ${batch.elapsedMs.toFixed(1)} ms`);
+        setText("batch-theory-mean", `${format(theory.mean)} U`); setText("batch-theory-sd", `${format(theory.sd)} U`);
+        setText("batch-empirical-mean", `${format(empirical.mean)} U`); setText("batch-empirical-sd", `${format(empirical.sampleSd)} U`);
+        setText("batch-chart-summary", `${heading}. Theoretical mean ${format(theory.mean)} U and SD ${format(theory.sd)} U; empirical mean ${format(empirical.mean)} U and sample SD ${format(empirical.sampleSd)} U; n = ${batch.n.toLocaleString("en-US")}. Histogram bars and the theoretical overlay share density scaling.`);
+        setText("conditional-sd", `${format(batch.theory.conditionalPosterior.sd)} U`);
+        setText("across-trial-sd", `${format(batch.theory.posteriorMean.sd)} U`);
+        drawBatchHistogram(histogram);
+      }
+
+      function setFullPrecision(id, value) { $(id).dataset.fullPrecision = String(value); }
+
+      function render() {
+        applyInterfaceVisibility();
+        const advancedInterface = state.interfaceMode === "advanced";
+        const simulationRoute = state.observationRoute === "simulation";
+        $("direct-y-control").hidden = simulationRoute;
+        $("simulation-controls").hidden = !simulationRoute;
+        $("generator-strip").hidden = !simulationRoute;
+        $("batch-panel").hidden = !advancedInterface || !simulationRoute;
+        $("truth-legend").hidden = !simulationRoute;
+        if (advancedInterface) {
+          setText("mode-description", simulationRoute ? "Set a generator truth, draw Gaussian observation error, and pass the resulting observation into the same inference model." : "Set the observation used by the unchanged scalar Gaussian inference model.");
+        } else {
+          setText("mode-description", simulationRoute ? "Set a simulated true value, then generate one observation for the same exact inference." : "Enter the observation used by the exact scalar Gaussian inference.");
+        }
+        const inputs = activeInputs();
+        const hasSimulationResult = simulationRoute && Boolean(state.simulation.generated);
+        $("simulation-empty").hidden = !simulationRoute || hasSimulationResult;
+        $("simple-summary").hidden = advancedInterface || (simulationRoute && !hasSimulationResult);
+        $("primary-summary").hidden = !advancedInterface || (simulationRoute && !hasSimulationResult);
+        $("model-panels").hidden = simulationRoute && !hasSimulationResult;
+        setText("generator-xstar", `${format(activeGenerationXStar())} U`);
+        setText("seed-readout", state.simulation.seed === null ? "not initialized" : state.simulation.seed.toString());
+        setText("next-index-readout", state.simulation.generator ? String(state.simulation.generator.getIndex()) : "not initialized");
+        if (state.simulation.generated) {
+          const generated = state.simulation.generated;
+          const generatedPosterior = M.calculatePosterior(state.shared.muP, generated.y, state.shared.sigmaP, state.shared.sigmaS);
+          setText("generator-y", `${format(generated.y)} U`); setText("generator-epsilon", `${signed(generated.epsilon)} U`);
+          setText("generator-z", `Standardized error zᵢ: ${signed(generated.z, 6)}`);
+          setText("generator-estimation-error", `${signed(generatedPosterior.muPost - generated.xStar)} U`);
+          setText("generator-index", `Normal draw index i: ${generated.index}`);
+          const provenanceDiffers = generated.xStar !== state.simulation.xStar || generated.sigmaS !== state.shared.sigmaS;
+          $("observation-provenance-notice").hidden = !simulationRoute || !provenanceDiffers;
+          setText("observation-provenance-notice", `The current observation was generated with x* = ${format(generated.xStar)} and σs = ${format(generated.sigmaS)}. New simulation settings will apply when you generate another observation.`);
+        } else {
+          setText("generator-y", "—"); setText("generator-epsilon", "—"); setText("generator-z", "Standardized error zᵢ: —"); setText("generator-estimation-error", "—"); setText("generator-index", "Normal draw index i: —");
+          $("observation-provenance-notice").hidden = true;
+          setText("observation-provenance-notice", "");
+        }
+        if (advancedInterface) renderBatch();
+        if (!inputs) return;
+        const target = activeRouteState();
+        const current = target.trajectory.at(-1);
+        const diagnostics = M.calculateDynamicsDiagnostics(current, inputs);
+        const posterior = diagnostics.posterior;
+        const residual = diagnostics.currentResidual;
+        const extraCenters = simulationRoute ? [activeGenerationXStar()] : [];
+        const distributionData = M.generateDistributionRenderData(inputs, extraCenters);
+        const errorData = advancedInterface ? M.generateErrorRenderData(current, inputs, extraCenters) : null;
+
+        setText("simple-summary-mu-p", `${format(inputs.muP, 2)} U`);
+        setText("simple-summary-y", `${format(inputs.y, 2)} U`);
+        setText("simple-summary-mu-post", `${format(posterior.muPost, 2)} U`);
+        setText("simple-summary-sigma-post", `${format(posterior.sigmaPost, 2)} U`);
+        setFullPrecision("simple-summary-mu-p", inputs.muP);
+        setFullPrecision("simple-summary-y", inputs.y);
+        setFullPrecision("simple-summary-mu-post", posterior.muPost);
+        setFullPrecision("simple-summary-sigma-post", posterior.sigmaPost);
+        setText("movement-mu-p", `${format(inputs.muP, 2)} U`);
+        setText("movement-y", `${format(inputs.y, 2)} U`);
+        setText("movement-mu-post", `${format(posterior.muPost, 2)} U`);
+
+        setText("summary-mu-post", `${format(posterior.muPost)} U`); setText("summary-sigma-post", `${format(posterior.sigmaPost)} U`);
+        setFullPrecision("summary-mu-post", posterior.muPost); setFullPrecision("summary-sigma-post", posterior.sigmaPost);
+        setText("summary-current", `${format(current)} U`); setText("summary-iteration", `numerical iteration k = ${target.iteration}`);
+        setText("summary-residual", residualText(residual)); setText("summary-convergence", residual < M.CONVERGENCE_TOLERANCE ? "numerically converged" : "not yet converged");
+        setText("distribution-prior-sd", `${format(inputs.sigmaP)} U`); setText("distribution-sensory-sd", `${format(inputs.sigmaS)} U`); setText("distribution-posterior-sd", `${format(posterior.sigmaPost)} U`);
+        setText("plot-domain", `Axis: ${format(distributionData.bounds.min, 2)} to ${format(distributionData.bounds.max, 2)} U. Means are sampled exactly; curve spacing is at most SD/8.`);
+        setText("error-iteration-tag", `k = ${target.iteration}`); setText("sensory-error", `${signed(diagnostics.sensoryError)} U`); setText("prior-error", `${signed(diagnostics.priorError)} U`); setText("next-estimate", `${format(diagnostics.nextEstimate)} U`);
+        $("prior-weight-bar").style.width = `${posterior.weightP * 100}%`; $("observation-weight-bar").style.width = `${posterior.weightS * 100}%`;
+        setText("prior-weight-bar-label", posterior.weightP < .12 ? `${(posterior.weightP * 100).toFixed(1)}%` : `Prior ${(posterior.weightP * 100).toFixed(1)}%`);
+        setText("observation-weight-bar-label", posterior.weightS < .12 ? `${(posterior.weightS * 100).toFixed(1)}%` : `Observation ${(posterior.weightS * 100).toFixed(1)}%`);
+        setText("simple-weight-summary", `Prior influence ${(posterior.weightP * 100).toFixed(1)}%; observation influence ${(posterior.weightS * 100).toFixed(1)}%. Lower uncertainty corresponds to higher precision and therefore greater relative weight.`);
+        setText("prior-precision", `${significant(posterior.tauP)} U⁻²`); setText("sensory-precision", `${significant(posterior.tauS)} U⁻²`); setText("prior-weight", `${(posterior.weightP * 100).toFixed(1)}%`); setText("observation-weight", `${(posterior.weightS * 100).toFixed(1)}%`);
+        setText("weighted-prior-error", `${signed(diagnostics.weightedPriorContribution, 6)} U⁻¹`); setText("weighted-sensory-error", `${signed(diagnostics.weightedSensoryContribution, 6)} U⁻¹`);
+        setText("trajectory-state", state.trajectoryText); setText("iteration-readout", `k = ${target.iteration}`); setText("residual-readout", `rₖ = ${residualText(residual)}`);
+        setText("convergence-tag", state.timer !== null ? "Playing" : residual < M.CONVERGENCE_TOLERANCE ? "Converged" : "Ready");
+        $("play-button").disabled = state.timer !== null || residual < M.CONVERGENCE_TOLERANCE; $("pause-button").disabled = state.timer === null;
+        setText("prior-variance", `${significant(posterior.varianceP)} U²`); setText("observation-variance", `${significant(posterior.varianceS)} U²`); setText("posterior-precision", `${significant(posterior.tauPost)} U⁻²`); setText("posterior-variance", `${format(posterior.variancePost)} U²`); setText("posterior-mean", `${format(posterior.muPost)} U`); setText("negative-gradient", `${signed(diagnostics.negativeGradient, 6)} U⁻¹`); setText("eta-readout", `${significant(diagnostics.eta)} U²`);
+
+        const viewLabel = state.dynamicsView === "estimate" ? "Estimate by iteration" : "Objective and update";
+        setText("diag-view", viewLabel); setText("diag-current", `${format(diagnostics.currentEstimate)} U`); setText("diag-target", `${format(diagnostics.posteriorTarget)} U`); setText("diag-next", `${format(diagnostics.nextEstimate)} U`);
+        setText("diag-sensory-error", `${signed(diagnostics.sensoryError)} U`); setText("diag-prior-error", `${signed(diagnostics.priorError)} U`); setText("diag-weighted-sensory", `${signed(diagnostics.weightedSensoryContribution, 6)} U⁻¹`); setText("diag-weighted-prior", `${signed(diagnostics.weightedPriorContribution, 6)} U⁻¹`);
+        setText("diag-negative-gradient", `${signed(diagnostics.negativeGradient, 6)} U⁻¹`); setText("diag-derivative", `${signed(diagnostics.derivative, 6)} U⁻¹`); setText("diag-curvature", `${significant(diagnostics.curvature)} U⁻²`); setText("diag-alpha", significant(diagnostics.alpha)); setText("diag-eta", `${significant(diagnostics.eta)} U²`); setText("diag-increment", `${signed(diagnostics.increment)} U`);
+        setText("diag-objective", significant(diagnostics.currentObjective)); setText("diag-minimum", significant(diagnostics.minimumObjective)); setText("diag-gap", significant(diagnostics.currentGapDirect)); setText("diag-residual", residualText(diagnostics.currentResidual)); setText("diag-convergence", diagnostics.currentConverged ? "Numerically converged" : "Not yet converged");
+        $("estimate-legend").hidden = state.dynamicsView !== "estimate"; $("objective-legend").hidden = state.dynamicsView !== "objective";
+        $("convergence-canvas").setAttribute("aria-label", `${viewLabel}; current numerical dynamics with detailed table following`);
+        const direction = diagnostics.increment > 0 ? "upward" : diagnostics.increment < 0 ? "downward" : "stationary";
+        setText("dynamics-chart-summary", `${viewLabel} at k = ${target.iteration}. Current ${format(diagnostics.currentEstimate)} U; next ${format(diagnostics.nextEstimate)} U; analytical target ${format(diagnostics.posteriorTarget)} U. Current objective ${significant(diagnostics.currentObjective)}, next objective ${significant(diagnostics.nextObjective)}, minimum ${significant(diagnostics.minimumObjective)}, gap ${significant(diagnostics.currentGapDirect)}. Update direction is ${direction}; ${diagnostics.currentConverged ? "numerically converged" : "not yet converged"}.`);
+
+        drawDistribution(distributionData);
+        if (advancedInterface) {
+          drawError(errorData);
+          if (state.dynamicsView === "estimate") drawEstimateDynamics(M.generateEstimateTrajectoryData(target.trajectory, inputs));
+          else drawObjectiveDynamics(M.generateObjectiveCurve(inputs, { currentEstimate: current }));
+        } else drawSimpleMovement(inputs, posterior, distributionData.bounds);
+      }
+
+      let renderQueued = false;
+      function queueRender() {
+        if (renderQueued) return;
+        renderQueued = true;
+        requestAnimationFrame(() => { renderQueued = false; render(); });
+      }
+      function updateFooterReservation() {
+        const fixedFooter = matchMedia("(min-width: 900px) and (min-height: 700px)").matches;
+        if (fixedFooter) document.body.style.setProperty("--phase5-footer-space", `${$("site-footer").offsetHeight + 16}px`);
+        else document.body.style.removeProperty("--phase5-footer-space");
+      }
+      if ("ResizeObserver" in window) {
+        const observer = new ResizeObserver(queueRender);
+        Object.values(canvases).forEach((canvas) => observer.observe(canvas));
+        const footerObserver = new ResizeObserver(updateFooterReservation);
+        footerObserver.observe($("site-footer"));
+      }
+      window.addEventListener("resize", () => { queueRender(); updateFooterReservation(); if (openTooltip) positionTooltip(openTooltip); });
+      window.addEventListener("scroll", () => { if (openTooltip) positionTooltip(openTooltip); }, true);
+      updateFooterReservation();
+      render();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+CITATION.CFF VALIDATION
+Date: 2026-08-02
+Validator: cffconvert 2.0.0
+Schema: Citation File Format 1.2.0
+Command: cffconvert --validate
+Exit: 0
+Result: Citation metadata are valid according to schema version 1.2.0.
+Rendered citation: Asmaeil A. Predictive Processing Simulation Tool (version 3.0.0-rc1).
+
+The validator emitted an environment warning because its temporary Python 3.9 runtime uses LibreSSL 2.8.3 while urllib3 v2 prefers OpenSSL 1.1.1 or later. Validation itself completed successfully; no schema or metadata warning was emitted.
+
+CITATION.cff intentionally omits repository URL, final release date, DOI, ORCID, affiliation, and email because those values are not available or were explicitly deferred.
